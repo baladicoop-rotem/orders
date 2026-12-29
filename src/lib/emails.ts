@@ -1,36 +1,13 @@
+// Outbound email templates. They render in third-party mail clients, so each
+// is self-contained: inline styles, dir="rtl", no app CSS.
 import { sql, getSetting } from "./db";
 import { sendMail } from "./mailer";
-import { formatDateHe, formatPrice, formatWeekdayHe } from "./types";
-import { WHATSAPP_GROUP_LINKS } from "./whatsapp";
+import { balanceLine } from "./domain";
+import { dateKey } from "./types";
+import { formatCloseTime, formatPickupDate, formatPrice, siteUrl } from "./format";
 
-type OrderWithDetails = {
-  id: number;
-  order_number: number;
-  customer_name: string;
-  phone: string;
-  email: string;
-  is_home_delivery: boolean;
-  delivery_address: string;
-  notes: string;
-  round_type_id: number;
-  pickup_point_id: number | null;
-  total_amount: string | number;
-  volunteer_id: number | null;
-  delivery_date: string | null;
-  confirmation_sent_at: string | null;
-  reminder_sent_at: string | null;
-  created_at: string;
-  pickup_name?: string | null;
-  pickup_contact?: string | null;
-  pickup_address?: string | null;
-  pickup_phone?: string | null;
-  pickup_hours?: string | null;
-  pickup_instructions?: string | null;
-  round_slug?: string;
-};
-
-async function orderItems(orderId: number) {
-  return sql`SELECT product_name_he, quantity, unit_price FROM order_items WHERE order_id = ${orderId} ORDER BY id`;
+export function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 export const wrap = (body: string) => `
@@ -38,148 +15,104 @@ export const wrap = (body: string) => `
 ${body}
 </div>`;
 
-export async function sendVerificationCodeEmail(email: string, code: string) {
+export async function sendVerificationCodeEmail(email: string, code: string, purpose: string) {
+  const why =
+    purpose === "account_login"
+      ? "קוד הכניסה ל&quot;החשבון שלי&quot;"
+      : purpose === "admin_login"
+        ? "קוד הכניסה לממשק הניהול"
+        : "קוד האימות להשלמת ההזמנה הראשונה שלך";
   const html = wrap(`
 <p>שלום,</p>
-<p>קוד האימות להשלמת ההזמנה שלך הוא:</p>
+<p>${why} הוא:</p>
 <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px; direction: ltr; text-align: right;">${code}</p>
 <p>הקוד תקף ל-15 דקות. אם לא ביקשת קוד, אפשר להתעלם מהמייל הזה.</p>
-<p>צוות המשלוחים</p>`);
+<p>בלדי בקטמון</p>`);
   await sendMail(email, `קוד אימות: ${code} — בלדי בקטמון`, html);
 }
 
-export async function sendConfirmationEmail(
-  order: OrderWithDetails,
-  opts: { isNewCustomer?: boolean } = {}
-) {
-  const groupLink = opts.isNewCustomer ? WHATSAPP_GROUP_LINKS[order.round_slug || ""] : undefined;
-  const groupHtml = groupLink
-    ? `<p>נשמח לצרף אותך לקבוצת הווטסאפ שלנו. שם מתפרסמים עדכונים על הסבבים הבאים:<br/><a href="${groupLink}">להצטרפות לקבוצה</a></p>`
-    : "";
-  const items = await orderItems(order.id);
-  const pickupStart = await getSetting("pickup_start_time");
-  const deliveryRange = await getSetting("delivery_time_range");
-  const dateStr = order.delivery_date
-    ? `${formatWeekdayHe(order.delivery_date)} ${formatDateHe(order.delivery_date)}`
-    : "בקרוב";
-  const timeStr = order.is_home_delivery
-    ? `משלוח בין השעות ${deliveryRange || "18:00-20:00"}`
-    : `איסוף ${order.pickup_hours || `החל מהשעה ${pickupStart || "19:00"}`}`;
+type Contact = { name?: string; phone?: string; email?: string };
 
-  const itemsHtml = items
-    .map((i) => `<div>${i.quantity} ${i.product_name_he} — ${formatPrice(i.quantity * Number(i.unit_price))}</div>`)
+function contactsHtml(json: string): string {
+  let list: Contact[] = [];
+  try {
+    const v = JSON.parse(json || "[]");
+    if (Array.isArray(v)) list = v;
+  } catch {}
+  return list
+    .map((c) => {
+      const parts: string[] = [];
+      if (c.name) parts.push(escapeHtml(c.name));
+      if (c.phone) parts.push(`<span dir="ltr">${escapeHtml(c.phone)}</span>`);
+      if (c.email) parts.push(`<a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>`);
+      return `<div>${parts.join(" · ")}</div>`;
+    })
     .join("");
-  const dest = order.is_home_delivery
-    ? `<p>ביקשת משלוח עד הבית לכתובת: ${order.delivery_address}</p>`
-    : `<p>בחרת בנקודת איסוף: <b>${order.pickup_name}</b> (אצל ${order.pickup_contact}, ${order.pickup_address}, ${order.pickup_phone})</p>`;
+}
+
+const td = "padding: 4px 8px; border-bottom: 1px solid #ddd;";
+const tdNum = `${td} text-align: left; white-space: nowrap;`;
+
+/**
+ * The order confirmation (spec 6.1), sent on every submit and every edit.
+ * Continues the wording of the coop's old Apps Script email. The last row is
+ * "לתשלום" (the balance after this order is a debt, incl. older debt) or
+ * "זכות מעודכנת" (credit remains). Never includes the pickup address: that
+ * goes only to the week's WhatsApp group.
+ */
+export async function sendOrderConfirmation(orderId: number, opts: { updated?: boolean } = {}) {
+  const rows = await sql`
+    SELECT o.id, o.order_number, o.customer_id, o.email, o.notes, o.surcharge, o.total_amount,
+           r.pickup_date, r.pickup_hours,
+           (SELECT MAX(closes_at) FROM round_suppliers rs WHERE rs.round_id = r.id) AS closes_at
+    FROM orders o JOIN rounds r ON r.id = o.round_id WHERE o.id = ${orderId}`;
+  const o = rows[0];
+  if (!o || !o.email) return;
+  const [items, balanceRows, groupName, contactsJson] = await Promise.all([
+    sql`SELECT product_name_he, quantity, unit_price FROM order_items WHERE order_id = ${orderId} ORDER BY id`,
+    sql`SELECT COALESCE(SUM(amount), 0) AS b FROM customer_transactions WHERE customer_id = ${o.customer_id}`,
+    getSetting("distribution_group_name"),
+    getSetting("email_contacts"),
+  ]);
+  const total = Number(o.total_amount);
+  const balance = balanceLine(Number(balanceRows[0].b));
+  const pickup = formatPickupDate(dateKey(o.pickup_date));
+  const closes = o.closes_at
+    ? formatCloseTime(o.closes_at instanceof Date ? o.closes_at.toISOString() : String(o.closes_at))
+    : "";
+
+  const itemRows = items
+    .map(
+      (i) =>
+        `<tr><td style="${td}">${escapeHtml(i.product_name_he as string)}</td><td style="${tdNum}">${i.quantity}</td><td style="${tdNum}">${formatPrice(Number(i.unit_price) * (i.quantity as number))}</td></tr>`,
+    )
+    .join("");
+  const surchargeRow =
+    Number(o.surcharge) > 0
+      ? `<tr><td style="${td}" colspan="2">תוספת — לא משתתף/ת בתורנות</td><td style="${tdNum}">${formatPrice(Number(o.surcharge))}</td></tr>`
+      : "";
+  const olderDebt = balance.label === "לתשלום" && balance.amount > total + 0.001;
 
   const html = wrap(`
-<p>שלום ${order.customer_name},</p>
-<p>תודה על ההזמנה מהכפר!</p>
-<p>המשלוח/איסוף יהיה ב${dateStr} (${timeStr})</p>
-${dest}
-<p><b>להלן סיכום הזמנתך (מס' ${order.order_number}):</b></p>
-${itemsHtml}
-<p><b>סכום לתשלום: ${formatPrice(Number(order.total_amount))}</b></p>
-<p>התשלום הוא עם קבלת ההזמנה שלך. הוא מגיע במלואו למשפחות בכפר ולכן נעדיף לקבל אותו במזומן ובסכום מדויק ככל שניתן.</p>
-${groupHtml}
-<p>בכל שאלה מוזמנים לפנות אלינו,<br/>צוות המשלוחים</p>`);
+<p>שלום ותודה על ההזמנה.${opts.updated ? " <b>ההזמנה שלך עודכנה.</b>" : ""}</p>
+<p>נצרף אותך לקבוצת הווטסאפ &quot;${escapeHtml(groupName || "חלוקת תוצרת בלדי בקטמון")}&quot; לעדכונים לקראת החלוקה ב${pickup}${o.pickup_hours ? ` (${escapeHtml(o.pickup_hours as string)})` : ""}.</p>
+<p><b>תזכורת חשובה:</b> התשלום במזומן, בזמן האיסוף.</p>
+<p><b>סיכום ההזמנה (מס' ${o.order_number}):</b></p>
+<table style="border-collapse: collapse; min-width: 320px;">
+  <tr><th style="${td} text-align: right;">מוצר</th><th style="${tdNum}">כמות</th><th style="${tdNum}">מחיר</th></tr>
+  ${itemRows}
+  ${surchargeRow}
+  <tr><td style="${td}" colspan="2"><b>סכום ההזמנה</b></td><td style="${tdNum}"><b>${formatPrice(total)}</b></td></tr>
+  <tr><td style="${td}" colspan="2"><b>${balance.label}</b></td><td style="${tdNum}"><b>${formatPrice(balance.amount)}</b></td></tr>
+</table>
+${olderDebt ? `<p style="font-size: 13px; color: #555;">הסכום לתשלום כולל יתרת חוב מהזמנות קודמות.</p>` : ""}
+${o.notes ? `<p>הערות להזמנה: ${escapeHtml(o.notes as string)}</p>` : ""}
+<p>לשאלות, תיקונים ותוספות:</p>
+${contactsHtml(contactsJson)}
+<p>אפשר גם לצפות בהזמנה ולערוך אותה ב<a href="${siteUrl()}/account">&quot;החשבון שלי&quot;</a>${closes ? ` עד ${closes}` : ""}.</p>
+<p>בלדי בקטמון</p>`);
 
-  await sendMail(order.email, `אישור הזמנה מס' ${order.order_number} — בלדי בקטמון`, html);
-  await sql`UPDATE orders SET confirmation_sent_at = NOW() WHERE id = ${order.id}`;
-}
-
-export async function sendReminderEmail(order: OrderWithDetails) {
-  const deliveryRange = await getSetting("delivery_time_range");
-  const dateStr = order.delivery_date
-    ? `${formatWeekdayHe(order.delivery_date)} (${formatDateHe(order.delivery_date)})`
-    : "בקרוב";
-  const returnItemsLine =
-    order.round_slug === "tel_aviv"
-      ? ""
-      : `<p><b>חשוב:</b> במידה והשארנו בטעות בהזמנה קודמת שלכם קרחומים נשמח מאד לקבל אותם בחזרה. נשמח גם לקבל כלי פלסטיק רחוצים או סלים לשימוש חוזר.</p>`;
-  let html: string;
-
-  if (order.is_home_delivery) {
-    html = wrap(`
-<p>שלום ${order.customer_name},</p>
-<p>תודה על ההזמנה שלך מהכפר.</p>
-<p>המשלוח יהיה ב${dateStr} בין השעות ${deliveryRange || "18:00-20:00"}. נשתדל להתריע מעט קודם.<br/>
-אם טווח הזמן לא נוח לכם/ן, אנא ידעו אותנו.</p>
-${returnItemsLine}
-<p>התשלום מגיע במלואו למשפחות בכפר ולכן נבקש לקבל אותו במזומן (אם אפשר להביא סכום מדויק זה יקל עלינו).<br/>
-<b>הסכום לתשלום הוא ${formatPrice(Number(order.total_amount))}</b></p>
-<p>כשנגיע אליכם/ן נתקשר כדי שתפגשו אותנו ברחוב — זה מאד יקל עלינו.</p>
-<p>תודה,<br/>צוות המשלוחים</p>`);
-  } else {
-    html = wrap(`
-<p>שלום ${order.customer_name},</p>
-<p>תודה על ההזמנה שלך מהכפר.</p>
-<p>תוכל/י לאסוף את ההזמנה שלך ב${dateStr} ${order.pickup_hours || ""} אצל ${order.pickup_contact}, ${order.pickup_address}. טלפון ${order.pickup_phone}.</p>
-${order.pickup_instructions ? `<p>${order.pickup_instructions}</p>` : ""}
-<p>נא להביא איתכם סל או ארגז לקחת בו את ההזמנה שלכם.</p>
-${returnItemsLine}
-<p>התשלום מגיע במלואו למשפחות בכפר ולכן נבקש לקבל אותו במזומן (אם אפשר להביא סכום מדויק זה יקל עלינו).<br/>
-<b>הסכום לתשלום הוא ${formatPrice(Number(order.total_amount))}</b></p>
-<p>תודה,<br/>צוות המשלוחים</p>`);
-  }
-
-  await sendMail(order.email, `תזכורת: ההזמנה שלך מבלדי בקטמון מגיעה ב${dateStr}`, html);
-  await sql`UPDATE orders SET reminder_sent_at = NOW() WHERE id = ${order.id}`;
-}
-
-// Plain-text sibling of sendReminderEmail for the WhatsApp click-to-chat link
-// (see waLink() in src/lib/whatsapp.ts). Only builds the message text — it
-// never sends anything or touches the DB, since there's no way to confirm
-// the admin actually pressed send inside WhatsApp after the link opens.
-export async function buildReminderWhatsAppText(order: OrderWithDetails): Promise<string> {
-  const deliveryRange = await getSetting("delivery_time_range");
-  const dateStr = order.delivery_date
-    ? `${formatWeekdayHe(order.delivery_date)} (${formatDateHe(order.delivery_date)})`
-    : "בקרוב";
-  const important =
-    "*חשוב:* במידה והשארנו בטעות בהזמנה קודמת שלכם קרחומים נשמח מאד לקבל אותם בחזרה. נשמח גם לקבל כלי פלסטיק רחוצים או סלים לשימוש חוזר.";
-  const paymentLine = `התשלום מגיע במלואו למשפחות בכפר ולכן נבקש לקבל אותו במזומן (אם אפשר להביא סכום מדויק זה יקל עלינו).\n*הסכום לתשלום הוא ${formatPrice(Number(order.total_amount))}*`;
-
-  if (order.is_home_delivery) {
-    return [
-      `שלום ${order.customer_name}, תודה על ההזמנה שלך מהכפר.`,
-      `המשלוח יהיה ב${dateStr} בין השעות ${deliveryRange || "18:00-20:00"}. נשתדל להתריע מעט קודם.\nאם טווח הזמן לא נוח לכם/ן, אנא ידעו אותנו.`,
-      important,
-      paymentLine,
-      "כשנגיע אליכם/ן נתקשר כדי שתפגשו אותנו ברחוב — זה מאד יקל עלינו.",
-      "תודה,\nצוות המשלוחים",
-    ].join("\n\n");
-  }
-
-  return [
-    `שלום ${order.customer_name}, תודה על ההזמנה שלך מהכפר.`,
-    `תוכל/י לאסוף את ההזמנה שלך ב${dateStr} ${order.pickup_hours || ""} אצל ${order.pickup_contact}, ${order.pickup_address}. טלפון ${order.pickup_phone}.` +
-      (order.pickup_instructions ? `\n${order.pickup_instructions}` : ""),
-    "נא להביא איתכם סל או ארגז לקחת בו את ההזמנה שלכם.",
-    important,
-    paymentLine,
-    "תודה,\nצוות המשלוחים",
-  ].join("\n\n");
-}
-
-export async function getOrderWithPickup(orderId: number): Promise<OrderWithDetails | null> {
-  const rows = await sql`
-    SELECT o.*, p.neighborhood AS pickup_name, p.contact_name AS pickup_contact, p.address AS pickup_address,
-           p.phone AS pickup_phone, p.pickup_hours, p.instructions AS pickup_instructions, r.slug AS round_slug
-    FROM orders o LEFT JOIN pickup_points p ON o.pickup_point_id = p.id
-    JOIN round_types r ON o.round_type_id = r.id
-    WHERE o.id = ${orderId}`;
-  return rows.length ? (rows[0] as OrderWithDetails) : null;
-}
-
-export async function getOrdersWithPickupByDate(deliveryDate: string): Promise<OrderWithDetails[]> {
-  const rows = await sql`
-    SELECT o.*, p.neighborhood AS pickup_name, p.contact_name AS pickup_contact, p.address AS pickup_address,
-           p.phone AS pickup_phone, p.pickup_hours, p.instructions AS pickup_instructions, r.slug AS round_slug
-    FROM orders o LEFT JOIN pickup_points p ON o.pickup_point_id = p.id
-    JOIN round_types r ON o.round_type_id = r.id
-    WHERE o.delivery_date = ${deliveryDate}
-    ORDER BY o.order_number`;
-  return rows as OrderWithDetails[];
+  const subject = `${opts.updated ? "עדכון" : "אישור"} הזמנה מס' ${o.order_number} — בלדי בקטמון`;
+  await sendMail(o.email as string, subject, html);
+  await sql`UPDATE orders SET confirmation_sent_at = NOW() WHERE id = ${orderId}`;
 }

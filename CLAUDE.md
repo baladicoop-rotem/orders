@@ -20,14 +20,13 @@ It was forked from the Walaja ordering system (`walaja-orders-new` @ `6b72cca`) 
 
 ## Status
 
-**Phases 0 (fork) and 1 (data model) are done.** `db/schema.sql` and `src/lib/domain.ts` describe the Baladi model. The live Neon DB has this schema, plus seeded categories, suppliers and settings.
+**Phases 0 (fork), 1 (data model) and 2 (storefront and "החשבון שלי") are done.** `db/schema.sql` and `src/lib/domain.ts` describe the Baladi model. The live Neon DB has this schema, plus seeded categories, suppliers and settings. There's no admin UI for rounds or products yet (phase 3), so the storefront shows the closed message until rounds exist.
 
-**Most app code is still inherited Walaja code written against the old schema.** That includes:
+**The admin panel is still inherited Walaja code written against the old schema.** That includes:
 
-- the storefront, checkout and `POST /api/orders`;
-- the admin orders, products, categories, suppliers, users and settings pages;
+- the admin orders, products, categories, suppliers, users and settings pages, and their `/api/admin` routes;
 - the labels, supplier and items reports;
-- `src/lib/emails.ts` and `src/lib/types.ts`.
+- most of `src/lib/types.ts` (the storefront uses `src/lib/shop.ts`'s types instead).
 
 Those pages and routes still reference tables that no longer exist (`round_types`, `pickup_points`, `product_round_exclusions`, `delivery_date` on orders...). They compile, but fail at runtime. Phases 2–3 replace them.
 
@@ -96,6 +95,17 @@ Pure functions with no imports, so `npm test` runs them directly under Node. Kee
 - New rules from the spec go here, with a test in `tests/domain.test.ts` that uses the spec's own examples.
 - Route handlers call these functions rather than re-implementing the math.
 
+## Storefront and "החשבון שלי" (phase 2)
+
+- **Reads:** `src/lib/shop.ts`. `getOpenRound()` is the earliest `rounds` row with status `open`, with its suppliers and whether each has passed its `closes_at` (`isOrderable` = at least one hasn't). `getCatalog()` = available `stock` products + `weekly_supplier` products of the round's still-open suppliers + surplus with something left. Customers are found by any phone (`findCustomerIdByPhone`, follows `merged_into_id`) or email.
+- **Writes:** `src/lib/orders.ts`. `resolveLines()` re-prices and validates the cart from the DB, `computeTotals()` applies the surcharge rule from `settings`, and `saveOrder()` writes the order row, its lines, totals and the `order_charge` ledger row in one `sql.transaction()`. Lines of an existing order whose supplier already closed are **frozen**: kept as they are whatever the client sends, shown as locked in the cart, and they block a customer cancel.
+- **Surplus sales** are ordinary order lines with `surplus_item_id` and `source = 'surplus'`, priced at the product's current price. Remaining stock is computed, never stored.
+- **Who is ordering** (`POST /api/orders`): the "החשבון שלי" session, else the phone. An anonymous submit for a known phone uses the details on file and never changes them, and can't touch an existing order (409 `login_required`). An unknown phone is a new customer: a code to their email (`src/lib/verification.ts`), then the customer is created as `pending` and signed in. Only a signed-in customer ever gets their balance back from an API; everyone gets it in the confirmation email.
+- **Cart:** `src/lib/cart.ts` (localStorage). Keys are `p:<productId>` / `s:<surplusItemId>`, the same keys the server uses. Edit mode (`startEditing()`) loads the open order into the cart, and checkout then sends `editing: true`.
+- **Sessions:** `src/lib/account.ts`, an HMAC-signed `baladi_account` cookie (customer id + expiry, `settings.account_session_days`), signed with `SESSION_SECRET`. Separate from the admin NextAuth session. Codes for sign-in always go to the email on file.
+- **Confirmation email:** `sendOrderConfirmation()` in `src/lib/emails.ts`, on every submit and edit (spec 6.1). No pickup address in it. User text is escaped with `escapeHtml()`.
+- **Local testing:** without `GMAIL_USER`, `sendMail()` prints to the console outside production, so codes show up in the dev server log. Test against a Neon dev branch, not production: put its `DATABASE_URL` in `.env.development.local` (git-ignored, wins over `.env.local` in `next dev`).
+
 ## Architecture still in use from Walaja
 
 - **Routing.** `src/app/(shop)/` is the public storefront. Its route group exists so `(shop)/layout.tsx` can give it its own look:
@@ -114,7 +124,6 @@ Pure functions with no imports, so `npm test` runs them directly under Node. Kee
 - **Email.** `src/lib/mailer.ts` (one Nodemailer transport) and `src/lib/emails.ts` (templates).
   - Templates must stay self-contained: inline styles, `dir="rtl"`.
   - Sending is best-effort. An order never fails because its email failed.
-  - The Baladi confirmation email format is spec 6.1 (phase 2).
 - **WhatsApp.** Only free `wa.me` click-to-chat links: `toIntlPhone()`/`waLink()` in `src/lib/whatsapp.ts`. A human always presses send.
   - Group messages (host pickup message, morning message, roster, surplus) are copy-to-clipboard text, because `wa.me` can't target a group.
 - **Images.** Product images go to Vercel Blob via `POST /api/admin/upload` and render with plain `<img>`.

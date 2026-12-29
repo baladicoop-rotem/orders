@@ -1,7 +1,5 @@
 import { sql } from "@/lib/db";
 import { OrderItem, Product, Supplier, formatDateHe } from "@/lib/types";
-import { getOrderWithPickup, buildReminderWhatsAppText } from "@/lib/emails";
-import { waLink } from "@/lib/whatsapp";
 import { getSessionRole } from "@/lib/auth";
 import OrderActions from "@/components/OrderActions";
 import OrderItemsEditor from "@/components/OrderItemsEditor";
@@ -14,7 +12,10 @@ export const dynamic = "force-dynamic";
 export default async function OrderDetailPage({ params }: { params: { id: string } }) {
   const id = Number(params.id);
   const role = await getSessionRole();
-  const order = await getOrderWithPickup(id);
+  // Walaja-era page, rewritten in phase 3 (docs/PLAN.md). Until then it reads
+  // the order row untyped.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const order = (await sql`SELECT * FROM orders WHERE id = ${id}`)[0] as Record<string, any> | undefined;
   if (!order) notFound();
   const items = (await sql`SELECT * FROM order_items WHERE order_id = ${id} ORDER BY id`) as OrderItem[];
   const products = (await sql`SELECT * FROM products ORDER BY sort_order, id`).map((p) => ({
@@ -23,9 +24,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   })) as Product[];
   const suppliers = (await sql`SELECT * FROM suppliers WHERE is_active = TRUE ORDER BY sort_order, id`) as Supplier[];
 
-  const whatsappReminderLink = order.phone
-    ? waLink(order.phone, await buildReminderWhatsAppText(order))
-    : "";
+  const whatsappReminderLink = "";
 
   return (
     <main className="max-w-3xl">

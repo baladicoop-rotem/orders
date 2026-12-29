@@ -67,14 +67,6 @@ export type User = {
   is_active: boolean;
 };
 
-export type CartItem = {
-  productId: number;
-  name: string;
-  price: number;
-  maxQty: number;
-  qty: number;
-};
-
 export type OrderItem = {
   id: number;
   order_id: number;

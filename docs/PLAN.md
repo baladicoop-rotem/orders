@@ -47,7 +47,9 @@ Rewrite `db/schema.sql` and `db/seed.mjs` for the spec's section 2.
   - home delivery.
 - **Seed:** categories, the weekly suppliers and the settings only. Real products and customers come in through the phase 8 import.
 
-## Phase 2: storefront and "My account"
+## Phase 2: storefront and "My account" (done)
+
+Done 2026-12-29. See CLAUDE.md "Storefront and החשבון שלי" for how it's built. "My shifts" moves to phase 6 with the roster. A customer can cancel their own order until any of it closes. Admin order editing (phase 3) must keep using `saveOrder()` so the charge stays in sync.
 
 - **Catalog:** shows the week's supplier products plus available stock and surplus items (surplus has a limited quantity).
 - **Checkout:**

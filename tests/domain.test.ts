@@ -8,6 +8,7 @@ import {
   closeDateFor,
   computeSurcharge,
   daysBetween,
+  maskEmail,
   nextWeeklySupplier,
   normalizePhone,
   orderTotals,
@@ -16,8 +17,8 @@ import {
 } from "../src/lib/domain.ts";
 
 test("normalizePhone folds formatting and +972", () => {
-  assert.equal(normalizePhone("052-317-8887"), "0523178887");
-  assert.equal(normalizePhone("+972 52-317-8887"), "0523178887");
+  assert.equal(normalizePhone("050-000-0000"), "0500000000");
+  assert.equal(normalizePhone("+972 50-000-0000"), "0500000000");
   assert.equal(normalizePhone(""), "");
 });
 
@@ -144,4 +145,11 @@ test("weeklyDates and daysBetween", () => {
 test("canSelfRelease: allowed until 30 days before", () => {
   assert.equal(canSelfRelease("2027-01-28", "2026-12-29", 30), true);
   assert.equal(canSelfRelease("2027-01-28", "2026-12-30", 30), false);
+});
+
+test("maskEmail keeps the start and the domain", () => {
+  assert.equal(maskEmail("dana.levi@example.com"), "da***@example.com");
+  assert.equal(maskEmail("ab@example.com"), "a***@example.com");
+  assert.equal(maskEmail("a@example.com"), "a***@example.com");
+  assert.equal(maskEmail("not-an-email"), "***");
 });

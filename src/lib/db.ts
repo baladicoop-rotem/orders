@@ -16,7 +16,10 @@ export const sql = new Proxy(function () {} as unknown as NeonQueryFunction<fals
     return (client() as unknown as (...a: unknown[]) => unknown)(...args);
   },
   get(_t, prop) {
-    return (client() as unknown as Record<PropertyKey, unknown>)[prop];
+    // Bind methods (sql.transaction, sql.query) to the real client.
+    const c = client() as unknown as Record<PropertyKey, unknown>;
+    const v = c[prop];
+    return typeof v === "function" ? (v as (...a: unknown[]) => unknown).bind(c) : v;
   },
 }) as NeonQueryFunction<false, false>;
 
@@ -30,6 +33,9 @@ export async function setSetting(key: string, value: string) {
             ON CONFLICT (key) DO UPDATE SET value = ${value}`;
 }
 
+// Walaja-era helper still used by the admin order-item routes, which phase 3
+// rewrites. New code saves orders through saveOrder() in src/lib/orders.ts,
+// which also keeps the surcharge and the ledger charge in sync.
 export async function recalcOrderTotal(orderId: number) {
   await sql`
     UPDATE orders SET total_amount = COALESCE(

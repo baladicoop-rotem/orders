@@ -21,6 +21,18 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+/**
+ * An email shown to someone who only typed a phone number, e.g. on the
+ * "we sent you a code" screen: enough to recognize it, not to read it.
+ * "dana.levi@gmail.com" -> "da***@gmail.com".
+ */
+export function maskEmail(email: string): string {
+  const at = email.indexOf("@");
+  if (at < 1) return "***";
+  const local = email.slice(0, at);
+  return `${local.slice(0, Math.min(2, local.length - 1) || 1)}***${email.slice(at)}`;
+}
+
 // ---------------------------------------------------------------- surcharge
 
 export type SurchargeRule = { threshold: number; low: number; high: number };

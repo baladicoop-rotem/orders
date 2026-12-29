@@ -219,7 +219,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS orders_round_customer_idx ON orders(round_id, 
 -- so later catalog changes don't rewrite history.
 -- supplied_quantity: NULL = supplied as ordered. Otherwise the quantity
 -- actually supplied (0 = shortage, removed). It drives the shortage credit.
--- surplus_item_id: set when this line is a sale of a surplus item.
+-- supplier_price: purchase_items.supplier_price at order time (per purchase
+-- unit), NULL when the product has no purchase item.
+-- surplus_item_id: set when this line is a sale of a surplus item. Such lines
+-- have source = 'surplus' and stay out of the supplier purchase plan, since
+-- the goods were already bought.
 CREATE TABLE IF NOT EXISTS order_items (
   id SERIAL PRIMARY KEY,
   order_id INT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
@@ -230,6 +234,7 @@ CREATE TABLE IF NOT EXISTS order_items (
   source TEXT NOT NULL DEFAULT 'stock',
   purchase_item_id INT REFERENCES purchase_items(id) ON DELETE SET NULL,
   per_purchase_unit NUMERIC(10,3) NOT NULL DEFAULT 1,
+  supplier_price NUMERIC(10,2),
   unit_price NUMERIC(10,2) NOT NULL,
   quantity INT NOT NULL CHECK (quantity > 0),
   supplied_quantity INT CHECK (supplied_quantity >= 0),
