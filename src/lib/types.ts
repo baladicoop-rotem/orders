@@ -67,54 +67,6 @@ export type User = {
   is_active: boolean;
 };
 
-export type CashTransferEntityType =
-  | "volunteer"
-  | "customers"
-  | "kupa"
-  | "supplier"
-  | "packaging"
-  | "other_expense";
-
-export const CASH_TRANSFER_TYPE_LABELS: Record<CashTransferEntityType, string> = {
-  volunteer: "מתנדב/ת",
-  customers: "מזמינים",
-  kupa: "קופה",
-  supplier: "ספק",
-  packaging: "אריזות",
-  other_expense: "הוצאות שונות",
-};
-
-// Resolved display label for one side of a transfer — the concrete
-// volunteer/supplier name when the type has one, otherwise the generic
-// entity label (קופה, מזמינים, אריזות, הוצאות שונות).
-export function cashTransferSideLabel(
-  type: CashTransferEntityType,
-  volunteerName: string | null,
-  supplierName: string | null
-): string {
-  if (type === "volunteer") return volunteerName || CASH_TRANSFER_TYPE_LABELS.volunteer;
-  if (type === "supplier") return supplierName || CASH_TRANSFER_TYPE_LABELS.supplier;
-  return CASH_TRANSFER_TYPE_LABELS[type];
-}
-
-export type CashTransfer = {
-  id: number;
-  delivery_date: string;
-  from_type: CashTransferEntityType;
-  from_volunteer_id: number | null;
-  from_volunteer_name: string | null;
-  from_supplier_id: number | null;
-  from_supplier_name: string | null;
-  to_type: CashTransferEntityType;
-  to_volunteer_id: number | null;
-  to_volunteer_name: string | null;
-  to_supplier_id: number | null;
-  to_supplier_name: string | null;
-  amount: number;
-  notes: string;
-  is_auto_filled: boolean;
-};
-
 export type CartItem = {
   productId: number;
   name: string;

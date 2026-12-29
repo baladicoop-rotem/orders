@@ -22,7 +22,9 @@ npm run dev                    # http://localhost:3000, ניהול ב-/woadmin
 משתני הסביבה הנדרשים מפורטים ב-`CLAUDE.md`. מסד הנתונים מוקם עם:
 
 ```bash
-set DATABASE_URL=postgres://... && node db/seed.mjs
+node --use-system-ca --env-file=.env.local db/seed.mjs
 ```
 
-> בשלב 0 הסכימה ונתוני ההתחלה עדיין של וולאג׳ה. הם מוחלפים בשלב 1 של `docs/PLAN.md`.
+בדיקות: `npm test`.
+
+> מצב: שלבים 0–1 הושלמו (מבנה הנתונים החדש). רוב המסכים עדיין מהקוד של וולאג׳ה, והם מוחלפים בשלבים 2–3 של `docs/PLAN.md`.

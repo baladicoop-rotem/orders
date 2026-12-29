@@ -1,11 +1,10 @@
 import { sql } from "@/lib/db";
-import { OrderItem, PickupPoint, Product, Supplier, formatDateHe } from "@/lib/types";
+import { OrderItem, Product, Supplier, formatDateHe } from "@/lib/types";
 import { getOrderWithPickup, buildReminderWhatsAppText } from "@/lib/emails";
 import { waLink } from "@/lib/whatsapp";
 import { getSessionRole } from "@/lib/auth";
 import OrderActions from "@/components/OrderActions";
 import OrderItemsEditor from "@/components/OrderItemsEditor";
-import OrderDestinationEditor from "@/components/OrderDestinationEditor";
 import OrderNotesEditor from "@/components/OrderNotesEditor";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,12 +21,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
     ...p,
     price: Number(p.price),
   })) as Product[];
-  const pickupPoints = (await sql`
-    SELECT * FROM pickup_points
-    WHERE round_type_id = ${order.round_type_id} AND is_active = TRUE ORDER BY id`) as PickupPoint[];
   const suppliers = (await sql`SELECT * FROM suppliers WHERE is_active = TRUE ORDER BY sort_order, id`) as Supplier[];
-  const roundTypeRows = await sql`SELECT allow_home_delivery FROM round_types WHERE id = ${order.round_type_id}`;
-  const allowHomeDelivery = Boolean(roundTypeRows[0]?.allow_home_delivery);
 
   const whatsappReminderLink = order.phone
     ? waLink(order.phone, await buildReminderWhatsAppText(order))
@@ -65,15 +59,6 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               </span>
             </p>
           )}
-          <OrderDestinationEditor
-            orderId={id}
-            isHomeDelivery={order.is_home_delivery}
-            deliveryAddress={order.delivery_address}
-            pickupPointId={order.pickup_point_id}
-            pickupPoints={pickupPoints}
-            allowHomeDelivery={allowHomeDelivery}
-            isAdmin={!!role?.isAdmin}
-          />
         </section>
       </div>
 

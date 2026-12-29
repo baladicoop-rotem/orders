@@ -2,28 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 
 const MUTATING_METHODS = new Set(["POST", "PATCH", "DELETE", "PUT"]);
-const CASH_TRANSFERS_BASE = "/api/admin/cash-transfers";
-// Every mutation a volunteer-only account may perform is on their own cash
-// transfers: add (POST to the base path), or edit/delete one they're already
-// a party to (PATCH/DELETE on /[id]) — never the bulk "מילוי אוטומטי" action,
-// which happens to share the same base path. This is coarse-grained
-// path-level defense-in-depth; the route handlers themselves do the real
-// per-transfer ownership check (existing row must already have the caller on
-// one side) and force-set their own id, since middleware can't know which
-// transfer a request targets without a DB round-trip.
-function isVolunteerCashTransferPath(pathname: string): boolean {
-  if (pathname === CASH_TRANSFERS_BASE) return true;
-  if (!pathname.startsWith(`${CASH_TRANSFERS_BASE}/`)) return false;
-  const rest = pathname.slice(CASH_TRANSFERS_BASE.length + 1);
-  return rest !== "auto-fill" && rest !== "export";
-}
-
 // Everything under the "הגדרות" nav dropdown — volunteers don't see this
 // menu at all, not just the page literally named "settings" (matches both
 // the /woadmin page and its /api/admin route prefix for each).
 const ADMIN_ONLY_PREFIXES = [
   "/settings",
-  "/pickup-points",
   "/suppliers",
   "/categories",
   "/users",
@@ -58,7 +41,6 @@ export async function middleware(req: NextRequest) {
   }
 
   const isAdmin = !!token.isAdmin;
-  const isVolunteer = !!token.isVolunteer;
 
   // Volunteers never see the settings dropdown's pages/APIs at all.
   if (!isAdmin && isAdminOnlyPath(pathname)) {
@@ -68,11 +50,10 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Every other admin mutation requires admin, except the volunteer
-  // cash-transfer allowlist above.
+  // Every admin mutation requires admin. Duty members get round-scoped access
+  // in phase 3 (docs/PLAN.md), outside this panel.
   if (!isAdmin && isApi && MUTATING_METHODS.has(req.method)) {
-    const allowed = isVolunteer && isVolunteerCashTransferPath(pathname);
-    if (!allowed) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
   return NextResponse.next();

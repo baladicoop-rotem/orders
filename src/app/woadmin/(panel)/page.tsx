@@ -2,8 +2,6 @@ import { cookies } from "next/headers";
 import { sql } from "@/lib/db";
 import { ROUND_DATE_COOKIE, dateKey, formatPrice, resolveRoundDateParam, roundDateLabel } from "@/lib/types";
 import Link from "next/link";
-import BulkEmailReminderButton from "@/components/BulkEmailReminderButton";
-import { getSessionRole } from "@/lib/auth";
 import RoundDateSelect from "@/components/RoundDateSelect";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +11,6 @@ export default async function AdminOrdersPage({
 }: {
   searchParams: { date?: string };
 }) {
-  const role = await getSessionRole();
   const dates = (await sql`
     SELECT DISTINCT o.delivery_date, r.slug AS round_slug
     FROM orders o JOIN round_types r ON r.id = o.round_type_id
@@ -76,15 +73,6 @@ export default async function AdminOrdersPage({
 
       {selectedDate && (
         <div className="flex items-center gap-2 mb-4 flex-wrap">
-          {role?.isAdmin && (
-            <BulkEmailReminderButton date={selectedDate} count={orders.filter((o) => o.email).length} />
-          )}
-          <Link
-            href={`/woadmin/whatsapp-reminders?date=${selectedDate}`}
-            className="bg-[#25D366] hover:bg-[#1ebe57] text-white rounded-lg px-4 py-1.5 text-sm"
-          >
-            שליחת תזכורת לכולם (ווטסאפ)
-          </Link>
         </div>
       )}
 

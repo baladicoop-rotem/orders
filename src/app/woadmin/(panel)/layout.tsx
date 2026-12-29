@@ -8,16 +8,11 @@ const NAV = [
   { href: "/woadmin", label: "הזמנות" },
   { href: "/woadmin/reports/suppliers", label: "דו\"ח ספקים" },
   { href: "/woadmin/reports/items", label: "דו\"ח לפי מוצר" },
-  { href: "/woadmin/assignments", label: "שיבוץ מתנדבים" },
-  { href: "/woadmin/reports/distribution", label: "דו\"ח חלוקה" },
   { href: "/woadmin/labels", label: "מדבקות" },
-  { href: "/woadmin/bookkeeping", label: "הנהלת חשבונות" },
-  { href: "/woadmin/reports/rounds-comparison", label: "השוואת סבבים" },
 ];
 
 const SETTINGS_NAV = [
   { href: "/woadmin/settings", label: "הגדרות כלליות" },
-  { href: "/woadmin/pickup-points", label: "נקודות איסוף" },
   { href: "/woadmin/suppliers", label: "ספקים" },
   { href: "/woadmin/categories", label: "קטגוריות" },
   { href: "/woadmin/users", label: "ניהול משתמשים" },

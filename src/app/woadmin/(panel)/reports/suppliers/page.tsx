@@ -3,11 +3,9 @@ import { sql } from "@/lib/db";
 import { ROUND_DATE_COOKIE, dateKey, formatPrice, resolveRoundDateParam, roundDateLabel } from "@/lib/types";
 import Link from "next/link";
 import PrintButton from "@/components/PrintButton";
-import SupplierDeductionInput from "@/components/SupplierDeductionInput";
 import WhatsAppSendButton from "@/components/WhatsAppSendButton";
 import { waLink } from "@/lib/whatsapp";
 import { buildSupplierWhatsAppText, getSupplierOrderSummary } from "@/lib/reports";
-import { getSessionRole } from "@/lib/auth";
 import RoundDateSelect from "@/components/RoundDateSelect";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +17,6 @@ export default async function SuppliersReportPage({
 }: {
   searchParams: { date?: string };
 }) {
-  const role = await getSessionRole();
   const dates = (await sql`
     SELECT DISTINCT o.delivery_date, r.slug AS round_slug
     FROM orders o JOIN round_types r ON r.id = o.round_type_id
@@ -142,17 +139,6 @@ export default async function SuppliersReportPage({
                 </tr>
               </tfoot>
             </table>
-            {role?.isAdmin && (
-              <div className="mt-1">
-                <SupplierDeductionInput
-                  deliveryDate={selectedDate}
-                  supplierName={supplier}
-                  amount={deduction.manual}
-                  notes={deduction.notes}
-                  autoAmount={deduction.auto}
-                />
-              </div>
-            )}
           </div>
         );
       })}

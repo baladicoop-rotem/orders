@@ -17,7 +17,9 @@ Each phase ends with a working build. Walaja code that a phase replaces is delet
   - the cron entries in `vercel.json`, so nothing runs on Walaja's Friday schedule.
 - The customer-facing URL now comes from `NEXT_PUBLIC_SITE_URL`, falling back to `https://baladi-orders.vercel.app`. There's no domain yet.
 
-## Phase 1: data model
+## Phase 1: data model (done)
+
+Done 2026-12-29. `db/schema.sql` was applied to Neon and seeded with categories, suppliers and settings. The business rules are in `src/lib/domain.ts` with tests in `tests/domain.test.ts`. The Walaja-only features were deleted. What follows is the design as built.
 
 Rewrite `db/schema.sql` and `db/seed.mjs` for the spec's section 2.
 
