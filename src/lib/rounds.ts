@@ -216,3 +216,35 @@ export async function defaultRoundId(): Promise<number | null> {
     ORDER BY (status = 'open') DESC, (status <> 'draft') DESC, pickup_date DESC LIMIT 1`;
   return rows.length ? (rows[0].id as number) : null;
 }
+
+/**
+ * Defaults for a round on a given pickup date (used when a duty period lays
+ * out its weeks ahead of time): the weekly supplier alternates from the
+ * rounds before that date, other fields as in suggestNextRound().
+ */
+export async function draftForDate(pickupDate: string): Promise<RoundDraft> {
+  const [last, history, weekly, openDow, openTime] = await Promise.all([
+    sql`SELECT pickup_hours, whatsapp_group_link FROM rounds WHERE pickup_date < ${pickupDate}::date ORDER BY pickup_date DESC LIMIT 1`,
+    sql`SELECT r.id, COALESCE(array_agg(rs.supplier_id) FILTER (WHERE rs.supplier_id IS NOT NULL), '{}') AS ids
+        FROM rounds r LEFT JOIN round_suppliers rs ON rs.round_id = r.id
+        WHERE r.pickup_date < ${pickupDate}::date
+        GROUP BY r.id, r.pickup_date ORDER BY r.pickup_date`,
+    getWeeklySuppliers(),
+    getSetting("open_dow"),
+    getSetting("open_time"),
+  ]);
+  const supplierId = nextWeeklySupplier(
+    history.map((h) => (h.ids as number[]).map(Number)),
+    weekly.map((w) => w.id),
+  );
+  const supplier = weekly.find((w) => w.id === supplierId);
+  const opensDate = closeDateFor(pickupDate, openDow === "" ? 0 : Number(openDow));
+  return {
+    pickupDate,
+    pickupHours: last.length ? (last[0].pickup_hours as string) : "",
+    weekNote: "",
+    whatsappGroupLink: last.length ? (last[0].whatsapp_group_link as string) : "",
+    opensAt: `${opensDate}T${openTime || "08:00"}`,
+    suppliers: supplier ? [{ supplierId: supplier.id, closesAt: defaultCloseFor(pickupDate, supplier) }] : [],
+  };
+}

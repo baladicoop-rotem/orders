@@ -7,6 +7,7 @@ import { waLink } from "@/lib/whatsapp";
 import { dateKey } from "@/lib/types";
 import CustomerDetailsForm from "@/components/admin/CustomerDetailsForm";
 import CustomerAccountPanel from "@/components/admin/CustomerAccountPanel";
+import DutyProfileForm from "@/components/admin/DutyProfileForm";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ const whenOf = (pickup: unknown, created: unknown) => (pickup ? day(pickup) : fo
 // running balance, orders, duty slots, actions.
 export default async function CustomerPage({ params }: { params: { id: string } }) {
   const id = Number(params.id);
-  const [rows, contacts, ledger, orders, duty] = await Promise.all([
+  const [rows, contacts, ledger, orders, duty, profileRows, weeklySuppliers] = await Promise.all([
     sql`SELECT c.*, m.name AS merged_into_name FROM customers c LEFT JOIN customers m ON m.id = c.merged_into_id WHERE c.id = ${id}`,
     sql`SELECT id, kind, value FROM customer_contacts WHERE customer_id = ${id} ORDER BY kind, id`,
     sql`
@@ -35,7 +36,10 @@ export default async function CustomerPage({ params }: { params: { id: string } 
       FROM duty_slots s JOIN rounds r ON r.id = s.round_id
       WHERE s.customer_id = ${id} OR s.partner_customer_id = ${id}
       ORDER BY r.pickup_date DESC LIMIT 20`,
+    sql`SELECT * FROM duty_profiles WHERE customer_id = ${id}`,
+    sql`SELECT id, name FROM suppliers WHERE is_weekly AND is_active ORDER BY sort_order, id`,
   ]);
+  const prof = profileRows[0];
   const c = rows[0];
   if (!c) notFound();
 
@@ -138,12 +142,30 @@ export default async function CustomerPage({ params }: { params: { id: string } 
         </section>
         <section className="bg-white rounded-xl border border-stone-200 p-3">
           <h2 className="font-semibold mb-2">תורנויות</h2>
+          <div className="mb-3">
+            <DutyProfileForm
+              customerId={id}
+              weeklySuppliers={weeklySuppliers.map((s) => ({ id: s.id as number, name: s.name as string }))}
+              initial={
+                prof
+                  ? {
+                      roles: prof.roles || [],
+                      supplierIds: (prof.supplier_ids || []).map(Number),
+                      availabilityNotes: prof.availability_notes,
+                      desiredFrequency: prof.desired_frequency,
+                      rosterStatus: prof.roster_status,
+                      distributionAddress: prof.distribution_address,
+                    }
+                  : null
+              }
+            />
+          </div>
           {duty.length ? (
             <ul className="text-sm space-y-1">
               {duty.map((d, i) => (
                 <li key={i}>
-                  {day(d.pickup_date)} · {d.kind === "transport" ? "הסעה" : "אירוח"}
-                  {d.is_tentative ? " (בהמתנה)" : ""}{d.confirmed_at ? " · אושר" : ""}
+                  {day(d.pickup_date)} · {d.kind === "transport" ? "הובלה" : "אירוח"}
+                  {d.is_tentative ? " (לא סופי)" : ""}{d.confirmed_at ? " · אושר" : ""}
                 </li>
               ))}
             </ul>

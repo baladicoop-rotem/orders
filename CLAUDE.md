@@ -20,9 +20,9 @@ It was forked from the Walaja ordering system (`walaja-orders-new` @ `6b72cca`) 
 
 ## Status
 
-**Phases 0 (fork), 1 (data model), 2 (storefront and "החשבון שלי"), 3 (admin core) and 4 (purchasing and surplus) are done.** `db/schema.sql` and `src/lib/domain.ts` describe the Baladi model. The live Neon DB has this schema, plus seeded categories, suppliers and settings. It also has the coop's admin `users` rows, added by hand with SQL. Further admins are added in the "מנהלים" screen.
+**Phases 0 (fork), 1 (data model), 2 (storefront and "החשבון שלי"), 3 (admin core), 4 (purchasing and surplus), 5 (wallet) and 6 (duty roster) are done.** `db/schema.sql` and `src/lib/domain.ts` describe the Baladi model. The live Neon DB has this schema, plus seeded categories, suppliers and settings. It also has the coop's admin `users` rows, added by hand with SQL. Further admins are added in the "מנהלים" screen.
 
-Phases 5–8 in `docs/PLAN.md` come next: wallet, duty roster, messages and reports, data import. The admin nav has no entries for them yet; add each with its phase.
+Phases 7–8 in `docs/PLAN.md` come next: distribution day and reports, data import. The admin nav has no entries for them yet; add each with its phase.
 
 When a phase lands, rewrite the matching part of this file in the same commit, so it never describes code that no longer exists.
 
@@ -55,7 +55,7 @@ node --use-system-ca --env-file=.env.local db/seed.mjs   # apply schema + seed (
   - `BLOB_READ_WRITE_TOKEN` (optional);
   - `CRON_SECRET`;
   - `NEXT_PUBLIC_SITE_URL`. There's no custom domain yet, so it falls back to the Vercel address `https://orders-eosin-seven.vercel.app`.
-- **Crons:** one, `GET /api/cron/weekly` on Saturday evening (see Admin panel below). It's authenticated with `CRON_SECRET` as a bearer token, and sits outside the middleware matcher.
+- **Crons:** one, `GET /api/cron/daily` every evening (see Admin panel and Duty roster below). It's authenticated with `CRON_SECRET` as a bearer token, and sits outside the middleware matcher.
 
 ## Data model (`db/schema.sql`)
 
@@ -144,9 +144,10 @@ The nav is in `src/app/woadmin/(panel)/layout.tsx`: לוח בקרה, סבבים,
   - no next round;
   - no transporter or host for the next round;
   - customers waiting for approval.
-- **Weekly cron** (`/api/cron/weekly`, `0 17 * * 6` UTC, which is Saturday 19:00 or 20:00 Israel time):
-  - if there's no next round, it creates one with `suggestNextRound()`. The round then opens by itself at `opens_at`, Sunday morning by default;
-  - it emails `admin_email` to update and lock past rounds.
+- **Daily cron** (`/api/cron/daily`, `0 17 * * *` UTC, 19:00 or 20:00 Israel time; Hobby allows one run a day). Every day it sends the duty reminders that are due (see Duty roster). On Saturday (Israel date) it also:
+  - creates next week's round with `suggestNextRound()` if there's none. The round then opens by itself at `opens_at`, Sunday morning by default;
+  - sends the coming week's confirmation requests;
+  - emails `admin_email`: past rounds to update and lock, and free or unconfirmed slots in the next two weeks.
 - **Duty members** (`src/lib/duty.ts`). `getDutyAccess(roundId, kind)` allows:
   - an admin;
   - a customer signed in to "החשבון שלי" who holds (or partners) that kind of slot in a round that isn't locked and is within 7 days of today.
@@ -170,6 +171,15 @@ All in `src/lib/purchasing.ts`. Quantities are what was supplied (`supplied_quan
 - **Screens**: `/woadmin/purchasing?round=` (admin: per-product breakdown, supplier prices, surplus) and `/duty/[roundId]/supplier` (transporter, `getDutyAccess(id, "transport")`: whole units, amount to pay, stock to bring). Both render `SupplierSheet`, with a `wa.me` message to each supplier.
 - **Host address** (`getRoundHost()`): the host slot's customer address. It's shown only on these signed-in screens, never on the storefront or in emails (spec 4.8, 4.10).
 - The transporter's "שילמתי" button (wallet, phase 5) sits under the sheet on `/duty/[roundId]/supplier`.
+
+## Duty roster (phase 6)
+
+- **Periods** (`src/lib/roster.ts`, "סידור" in the UI): `createPeriod()` lays out N weekly pickups. An existing round on a date joins the period; a missing one is created as a draft with `draftForDate()` (`rounds.ts`), whose supplier alternates from the rounds before that date. Each week gets two `duty_slots`, transport and host. A date can belong to only one period. Status `draft → published → ended` (ended lazily once `ends_on` passes).
+- **Board** `/woadmin/duty/[id]` (`DutyBoard.tsx`): a column per week like the duty sheet. A slot's editor has the assignment helper (`candidates()`: roster members from `duty_profiles` ranked by role fit, whether they transport from that week's supplier, count in this period, then who waited longest), a customer search for anyone else, a second person, "לא סופי", a note, and per-slot messages (WhatsApp text, or email now). Also CSV export, print, and the group text (`boardGroupText()`). Assigning a different person resets the slot's confirmation and reminder stamps.
+- **Duty profile** is edited on the customer card (`DutyProfileForm.tsx`, `PUT /api/admin/customers/[id]/duty-profile`). It only feeds the helper: anyone can be assigned or sign up without one.
+- **Publishing** (`PATCH /api/admin/duty/periods/[id]`, `action: "publish"`) emails everyone assigned (once per slot, `reminded_publish_at`) and opens free slots for sign-up.
+- **"התורנויות שלי"** `/account/duty` (`POST /api/account/duty`): active customers sign up for free slots of published periods (atomic: only if still free, `assigned_by = 'self'`); a holder releases their own slot only while `canSelfRelease()` (`duty_release_days`, default 30), which emails `admin_email`; holders and partners confirm. The public board shows names only, never phones or emails. Every change writes `duty_slot_events`.
+- **Messages** (`src/lib/dutyMessages.ts`): `publish`, `early` (cron, 14–21 days ahead), `confirm` (cron, Saturday, for the coming week; links to `/duty/confirm` with an HMAC token so no sign-in is needed, and the page confirms with a POST so mail scanners can't), `details` (cron, the day before pickup: what to collect and pay, wallet gap, host address; or baskets to hand out, intake and wallet links, next week's transporter). Each is stamped in `duty_slots.reminded_*_at` and never sent twice by the cron. WhatsApp can't be sent automatically, so admins get the same text as a `wa.me` link.
 
 ## Wallet (phase 5)
 

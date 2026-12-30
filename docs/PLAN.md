@@ -102,6 +102,8 @@ Done 2026-12-30. See CLAUDE.md "Wallet (phase 5)". Also: the storefront and admi
 
 ## Phase 6: duty roster (4.5)
 
+Done 2026-12-30. See CLAUDE.md "Duty roster (phase 6)". The message wording follows the spec; replace it with the sheet's "ניסוחי הודעות" tab when it's available. The cron is now daily.
+
 - Roughly 10-week periods laid out like the duty sheet (weeks as columns), with the supplier auto-alternating.
 - Open sign-up for any active customer. Self-release only until 30 days before the shift; inside 30 days, through an admin.
 - Assignment helper: roles, availability, last assigned, count against desired frequency.

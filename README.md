@@ -9,7 +9,7 @@
 
 ## טכנולוגיה
 
-Next.js 14 (App Router) + Tailwind + Neon Postgres + Gmail SMTP (Nodemailer), פריסה ב-Vercel.
+Next.js 14 (App Router) + Tailwind + Neon Postgres + SMTP (Nodemailer: Brevo או Gmail), פריסה ב-Vercel.
 
 ## התקנה מקומית
 
@@ -27,4 +27,4 @@ node --use-system-ca --env-file=.env.local db/seed.mjs
 
 בדיקות: `npm test`.
 
-> מצב: שלבים 0–4 הושלמו (מבנה הנתונים, החנות, "החשבון שלי", ממשק הניהול, ורכש לספקים ועודפים). השלבים הבאים מפורטים ב-`docs/PLAN.md`.
+> מצב: שלבים 0–6 הושלמו (מבנה הנתונים, החנות, "החשבון שלי", ממשק הניהול, רכש לספקים ועודפים, הארנק ולוח התורנויות). השלבים הבאים מפורטים ב-`docs/PLAN.md`.

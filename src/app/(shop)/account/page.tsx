@@ -1,5 +1,5 @@
 // "החשבון שלי" (spec 3.5): balance, ledger, order history, and editing the
-// open round's order until it closes. "My shifts" joins in phase 6; for now the week's host and transporter see links to their duty screens.
+// open round's order until it closes. Links to "התורנויות שלי" (/account/duty) and, during their week, the duty screens.
 import Link from "next/link";
 import { sql } from "@/lib/db";
 import { getAccountCustomerId } from "@/lib/account";
@@ -105,6 +105,10 @@ export default async function AccountPage() {
         </div>
         {balance < 0 && <div className="text-sm text-ink-600 mt-1">התשלום במזומן, בזמן האיסוף.</div>}
       </section>
+
+      <p className="my-3">
+        <Link href="/account/duty" className="text-basil-700 underline">התורנויות שלי והרשמה לתורנות</Link>
+      </p>
 
       {duty.length > 0 && (
         <section className="bg-paper-light rounded-xl border border-basil-200 p-4 my-4">

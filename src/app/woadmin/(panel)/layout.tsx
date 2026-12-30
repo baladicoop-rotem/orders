@@ -3,14 +3,14 @@ import LogoutButton from "@/components/LogoutButton";
 import AdminNavDropdown from "@/components/AdminNavDropdown";
 import BrandMark from "@/components/BrandMark";
 
-// Admin-only (src/middleware.ts). Menu per spec 4: the duty roster and
-// reports join in phases 6-7.
+// Admin-only (src/middleware.ts). Menu per spec 4: reports join in phase 7.
 const NAV = [
   { href: "/woadmin", label: "לוח בקרה" },
   { href: "/woadmin/rounds", label: "סבבים" },
   { href: "/woadmin/orders", label: "הזמנות" },
   { href: "/woadmin/customers", label: "לקוחות" },
   { href: "/woadmin/accounts", label: "חשבונות" },
+  { href: "/woadmin/duty", label: "תורנויות" },
   { href: "/woadmin/purchasing", label: "רכש לספקים" },
   { href: "/woadmin/surplus", label: "עודפים" },
   { href: "/woadmin/wallet", label: "ארנק" },
