@@ -49,3 +49,30 @@ export const TRANSACTION_LABELS: Record<string, string> = {
 export function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || "https://baladi-orders.vercel.app").replace(/\/$/, "");
 }
+
+/** A timestamp as the value of an <input type="datetime-local">, in Israel time. */
+export function toIsraelInput(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date(iso));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value || "";
+  const hour = get("hour") === "24" ? "00" : get("hour");
+  return `${get("year")}-${get("month")}-${get("day")}T${hour}:${get("minute")}`;
+}
+
+export const WEEKDAYS_HE = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+
+export const ROUND_STATUS_LABELS: Record<string, string> = {
+  draft: "טיוטה",
+  open: "פתוח להזמנות",
+  closed: "סגור להזמנות",
+  collected: "נאסף",
+  locked: "עודכן ונעול",
+};

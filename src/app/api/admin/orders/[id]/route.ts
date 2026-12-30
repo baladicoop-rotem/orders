@@ -1,48 +1,50 @@
+// Edit an order in one place (spec 4.2): lines, notes, surcharge waiver.
+// Totals, surcharge and the ledger charge follow automatically
+// (syncOrderTotals). A locked round's orders can't change.
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/db";
+import { adminActor } from "@/lib/auth";
+import { adminSetLines, orderRoundStatus, syncOrderTotals, type AdminLine } from "@/lib/orders";
 
 export const dynamic = "force-dynamic";
 
+const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
+
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const id = Number(params.id);
-  const body = await req.json().catch(() => ({}));
+  const b = await req.json().catch(() => ({}));
+  const r = await orderRoundStatus(id);
+  if (!r) return fail("ההזמנה לא נמצאה", 404);
+  if (r.status === "locked") return fail("הסבב נעול. תיקונים נעשים בתנועה ידנית בכרטיס הלקוח.");
 
-  if (body.volunteerId !== undefined) {
-    await sql`UPDATE orders SET volunteer_id = ${body.volunteerId ? Number(body.volunteerId) : null} WHERE id = ${id}`;
+  if (Array.isArray(b.lines)) {
+    const lines = b.lines as AdminLine[];
+    if (!lines.some((l) => Number(l.quantity) > 0)) return fail("אין פריטים. כדי לבטל את ההזמנה יש למחוק אותה.");
+    const err = await adminSetLines(id, lines);
+    if (err) return fail(err);
   }
-  if (body.notes !== undefined) {
-    await sql`UPDATE orders SET notes = ${String(body.notes)} WHERE id = ${id}`;
+  if ("notes" in b) await sql`UPDATE orders SET notes = ${String(b.notes || "").trim()} WHERE id = ${id}`;
+  if ("surchargeWaived" in b) {
+    const waived = Boolean(b.surchargeWaived);
+    const reason = String(b.waiveReason || "").trim();
+    if (waived && !reason) return fail("יש לכתוב סיבה לוויתור על התוספת");
+    await sql`UPDATE orders SET surcharge_waived = ${waived}, surcharge_waive_reason = ${waived ? reason : ""} WHERE id = ${id}`;
   }
-  if (body.isHomeDelivery !== undefined) {
-    const order = await sql`SELECT round_type_id FROM orders WHERE id = ${id}`;
-    if (!order.length) return NextResponse.json({ error: "הזמנה לא נמצאה" }, { status: 404 });
-    const roundTypeId = order[0].round_type_id;
-
-    if (body.isHomeDelivery) {
-      const address = String(body.deliveryAddress || "").trim();
-      if (!address) return NextResponse.json({ error: "כתובת נדרשת למשלוח" }, { status: 400 });
-      const rt = await sql`SELECT allow_home_delivery FROM round_types WHERE id = ${roundTypeId}`;
-      if (!rt.length || !rt[0].allow_home_delivery) {
-        return NextResponse.json({ error: "משלוח עד הבית לא מאופשר לסבב זה" }, { status: 400 });
-      }
-      await sql`
-        UPDATE orders SET is_home_delivery = TRUE, delivery_address = ${address}, pickup_point_id = NULL
-        WHERE id = ${id}`;
-    } else {
-      const pickupPointId = Number(body.pickupPointId);
-      const point = await sql`
-        SELECT id FROM pickup_points
-        WHERE id = ${pickupPointId} AND round_type_id = ${roundTypeId} AND is_active = TRUE`;
-      if (!point.length) return NextResponse.json({ error: "נקודת איסוף לא תקינה" }, { status: 400 });
-      await sql`
-        UPDATE orders SET is_home_delivery = FALSE, pickup_point_id = ${pickupPointId}, delivery_address = ''
-        WHERE id = ${id}`;
-    }
-  }
-  return NextResponse.json({ ok: true });
+  const totals = await syncOrderTotals(id, "admin", await adminActor());
+  return NextResponse.json({ ok: true, totals });
 }
 
+// Deleting an order removes its charge and shortage credit. Payments and
+// discounts recorded against it stay on the customer's account (their
+// order_id becomes NULL), since that money was really paid.
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
-  await sql`DELETE FROM orders WHERE id = ${Number(params.id)}`;
-  return NextResponse.json({ ok: true });
+  const id = Number(params.id);
+  const r = await orderRoundStatus(id);
+  if (!r) return fail("ההזמנה לא נמצאה", 404);
+  if (r.status === "locked") return fail("הסבב נעול. תיקונים נעשים בתנועה ידנית בכרטיס הלקוח.");
+  await sql.transaction([
+    sql`DELETE FROM customer_transactions WHERE order_id = ${id} AND type IN ('order_charge', 'shortage_credit')`,
+    sql`DELETE FROM orders WHERE id = ${id}`,
+  ]);
+  return NextResponse.json({ ok: true, roundId: r.roundId });
 }

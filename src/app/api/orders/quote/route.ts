@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
   // existing order is just reported, and the submit will be refused.
   const editingId = who === "session" && body.editing && existing ? existing.id : null;
   const { lines, unavailable } = await resolveLines(round, items, editingId);
-  const totals = await computeTotals(lines, customer, editingId ? existing?.surchargeWaived : false);
+  const totals = await computeTotals(lines, customer, editingId ? existing : null);
 
   let balance = null;
   if (who === "session" && customer) {

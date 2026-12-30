@@ -1,22 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sql } from "@/lib/db";
+import { insertRow, pick } from "@/lib/fields";
+import { USER_FIELDS } from "./spec";
 
 export const dynamic = "force-dynamic";
 
+// users = admins only (spec 4.9). Duty members aren't users.
 export async function POST(req: NextRequest) {
-  const b = await req.json().catch(() => ({}));
-  if (!b.name) return NextResponse.json({ error: "שם נדרש" }, { status: 400 });
-  if (!b.email) return NextResponse.json({ error: "אימייל נדרש (משמש להתחברות)" }, { status: 400 });
+  const values = pick(await req.json().catch(() => ({})), USER_FIELDS);
+  if (!values.name || !String(values.email || "").includes("@")) {
+    return NextResponse.json({ error: "שם ומייל נדרשים" }, { status: 400 });
+  }
   try {
-    const rows = await sql`
-      INSERT INTO users (name, phone, email, is_admin, is_volunteer)
-      VALUES (${String(b.name)}, ${String(b.phone || "")}, ${String(b.email).trim().toLowerCase()}, ${Boolean(b.is_admin)}, ${Boolean(b.is_volunteer)})
-      RETURNING id`;
-    return NextResponse.json({ ok: true, id: rows[0].id });
+    const id = await insertRow("users", { ...values, is_admin: true });
+    return NextResponse.json({ ok: true, id });
   } catch (e) {
-    if (e instanceof Error && "code" in e && (e as { code: string }).code === "23505") {
-      return NextResponse.json({ error: "כתובת המייל כבר בשימוש" }, { status: 409 });
-    }
+    if (String(e).includes("users_email_idx")) return NextResponse.json({ error: "המייל כבר קיים" }, { status: 409 });
     throw e;
   }
 }

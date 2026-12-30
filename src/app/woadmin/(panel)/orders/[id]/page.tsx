@@ -1,85 +1,98 @@
-import { sql } from "@/lib/db";
-import { OrderItem, Product, Supplier, formatDateHe } from "@/lib/types";
-import { getSessionRole } from "@/lib/auth";
-import OrderActions from "@/components/OrderActions";
-import OrderItemsEditor from "@/components/OrderItemsEditor";
-import OrderNotesEditor from "@/components/OrderNotesEditor";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { sql } from "@/lib/db";
+import { dateKey } from "@/lib/types";
+import { ROUND_STATUS_LABELS, TRANSACTION_LABELS, formatDay, formatPickupDate, formatPrice } from "@/lib/format";
+import OrderEditor from "@/components/admin/OrderEditor";
+import { editorCatalog } from "../catalog";
 
 export const dynamic = "force-dynamic";
 
-export default async function OrderDetailPage({ params }: { params: { id: string } }) {
+export default async function OrderPage({ params }: { params: { id: string } }) {
   const id = Number(params.id);
-  const role = await getSessionRole();
-  // Walaja-era page, rewritten in phase 3 (docs/PLAN.md). Until then it reads
-  // the order row untyped.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const order = (await sql`SELECT * FROM orders WHERE id = ${id}`)[0] as Record<string, any> | undefined;
-  if (!order) notFound();
-  const items = (await sql`SELECT * FROM order_items WHERE order_id = ${id} ORDER BY id`) as OrderItem[];
-  const products = (await sql`SELECT * FROM products ORDER BY sort_order, id`).map((p) => ({
-    ...p,
-    price: Number(p.price),
-  })) as Product[];
-  const suppliers = (await sql`SELECT * FROM suppliers WHERE is_active = TRUE ORDER BY sort_order, id`) as Supplier[];
-
-  const whatsappReminderLink = "";
+  const rows = await sql`
+    SELECT o.*, r.pickup_date, r.status AS round_status, c.name AS current_name, c.status AS customer_status
+    FROM orders o JOIN rounds r ON r.id = o.round_id JOIN customers c ON c.id = o.customer_id
+    WHERE o.id = ${id}`;
+  const o = rows[0];
+  if (!o) notFound();
+  const [items, tx, catalog] = await Promise.all([
+    sql`SELECT * FROM order_items WHERE order_id = ${id} ORDER BY id`,
+    sql`SELECT type, amount, note, created_by, updated_at FROM customer_transactions WHERE order_id = ${id} ORDER BY id`,
+    editorCatalog(id),
+  ]);
+  const locked = o.round_status === "locked";
 
   return (
-    <main className="max-w-3xl">
-      <Link href="/woadmin" className="text-sm text-green-700 hover:underline no-print">
-        → חזרה לרשימת ההזמנות
+    <main className="max-w-4xl space-y-4">
+      <Link href={`/woadmin/orders?round=${o.round_id}`} className="text-sm text-green-700 hover:underline">
+        → הזמנות הסבב
       </Link>
-      <div className="flex items-center justify-between flex-wrap gap-2 my-4">
-        <h1 className="text-2xl font-bold">הזמנה מס&apos; {order.order_number}</h1>
-        <span className="text-stone-500 text-sm">
-          נוצרה: {formatDateHe(order.created_at)} · חלוקה: {formatDateHe(order.delivery_date)}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <h1 className="text-2xl font-bold">הזמנה מס&apos; {o.order_number}</h1>
+        <span className="text-sm text-stone-500">
+          סבב{" "}
+          <Link href={`/woadmin/rounds/${o.round_id}`} className="underline">
+            {formatPickupDate(dateKey(o.pickup_date))}
+          </Link>{" "}
+          · {ROUND_STATUS_LABELS[o.round_status as string]}
         </span>
       </div>
+      <section className="bg-white rounded-xl border border-stone-200 p-4 text-sm grid sm:grid-cols-3 gap-2">
+        <div>
+          <Link href={`/woadmin/customers/${o.customer_id}`} className="font-bold text-green-700 hover:underline">
+            {o.current_name}
+          </Link>
+          {o.customer_status === "pending" && <span className="text-xs text-amber-700"> (חדש, ממתין לאישור)</span>}
+        </div>
+        <div dir="ltr" className="text-right">
+          {o.phone}
+        </div>
+        <div dir="ltr" className="text-right">
+          {o.email}
+        </div>
+        <div className="text-stone-500 sm:col-span-3">
+          נוצרה {formatDay(o.created_at instanceof Date ? o.created_at.toISOString() : String(o.created_at))} · נערכה לאחרונה ע״י{" "}
+          {o.last_edited_by === "admin" ? "מנהל" : "הלקוח"}
+          {o.duty_participant ? " · משתתף/ת בתורנות (בזמן ההזמנה)" : ""}
+          {o.surcharge_waived ? ` · ויתור על התוספת: ${o.surcharge_waive_reason}` : ""}
+        </div>
+      </section>
+      {locked && <p className="text-sm text-amber-800">הסבב נעול: אי אפשר לשנות את ההזמנה. תיקון נעשה בתנועה ידנית בכרטיס הלקוח.</p>}
 
-      <div className="grid sm:grid-cols-2 gap-4 mb-4">
-        <section className="bg-white rounded-xl border border-stone-200 p-4">
-          <h2 className="font-bold mb-2">פרטי לקוח/ה</h2>
-          <p>{order.customer_name}</p>
-          <p dir="ltr" className="text-left sm:text-right">{order.phone}</p>
-          <p dir="ltr" className="text-left sm:text-right">{order.email}</p>
-        </section>
-        <section className="bg-white rounded-xl border border-stone-200 p-4">
-          <h2 className="font-bold mb-2">יעד</h2>
-          {order.is_home_delivery ? (
-            <p>משלוח עד הבית: {order.delivery_address}</p>
-          ) : (
-            <p>
-              {order.pickup_name}
-              <br />
-              <span className="text-sm text-stone-500">
-                אצל {order.pickup_contact}, {order.pickup_address}
-              </span>
-            </p>
-          )}
-        </section>
-      </div>
-
-      <OrderNotesEditor orderId={id} notes={order.notes} isAdmin={!!role?.isAdmin} />
-
-      <OrderItemsEditor
+      <OrderEditor
         orderId={id}
-        items={items}
-        products={products}
-        suppliers={suppliers}
-        totalAmount={Number(order.total_amount)}
-        isAdmin={!!role?.isAdmin}
+        roundId={o.round_id as number}
+        locked={locked}
+        initialLines={items.map((i) => ({
+          id: i.id as number,
+          productId: (i.product_id as number) ?? null,
+          surplusItemId: (i.surplus_item_id as number) ?? null,
+          name: `${i.product_name_he}${i.surplus_item_id ? " (עודף)" : ""}`,
+          unitPrice: Number(i.unit_price),
+          quantity: i.quantity as number,
+          suppliedQuantity: (i.supplied_quantity as number) ?? null,
+        }))}
+        products={catalog.products}
+        surplus={catalog.surplus}
+        notes={o.notes as string}
+        surchargeWaived={Boolean(o.surcharge_waived)}
+        waiveReason={o.surcharge_waive_reason as string}
+        dutyParticipant={Boolean(o.duty_participant)}
+        rule={catalog.rule}
       />
 
-      <OrderActions
-        orderId={id}
-        confirmationSentAt={order.confirmation_sent_at}
-        reminderSentAt={order.reminder_sent_at}
-        hasEmail={Boolean(order.email)}
-        whatsappReminderLink={whatsappReminderLink}
-        isAdmin={!!role?.isAdmin}
-      />
+      <section className="bg-white rounded-xl border border-stone-200 p-4">
+        <h2 className="font-bold mb-2">תנועות בחשבון שקשורות להזמנה</h2>
+        <ul className="text-sm space-y-0.5">
+          {tx.map((t, i) => (
+            <li key={i}>
+              {TRANSACTION_LABELS[t.type as string]}: {formatPrice(Number(t.amount))}
+              {t.note ? ` · ${t.note}` : ""} <span className="text-stone-400">({t.created_by as string})</span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
   );
 }

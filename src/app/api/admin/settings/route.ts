@@ -1,14 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { setSetting } from "@/lib/db";
+import { SETTING_KEYS } from "@/lib/settingsSpec";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED = ["pickup_start_time", "delivery_time_range", "admin_email", "packaging_deduction_amount"];
-
 export async function POST(req: NextRequest) {
-  const b = await req.json().catch(() => ({}));
-  for (const key of ALLOWED) {
-    if (b[key] !== undefined) await setSetting(key, String(b[key]));
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  for (const [key, value] of Object.entries(body)) {
+    if (!SETTING_KEYS.has(key)) continue;
+    if (key === "email_contacts") {
+      try {
+        if (!Array.isArray(JSON.parse(String(value)))) throw new Error();
+      } catch {
+        return NextResponse.json({ error: "רשימת אנשי הקשר אינה תקינה" }, { status: 400 });
+      }
+    }
+    await setSetting(key, String(value ?? "").trim());
   }
   return NextResponse.json({ ok: true });
 }

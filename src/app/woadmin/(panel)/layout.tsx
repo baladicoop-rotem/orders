@@ -1,31 +1,30 @@
 import Link from "next/link";
 import LogoutButton from "@/components/LogoutButton";
 import AdminNavDropdown from "@/components/AdminNavDropdown";
-import { getSessionRole } from "@/lib/auth";
 
+// Admin-only (src/middleware.ts). Menu per spec 4: duty roster, suppliers &
+// surplus, wallet and reports join in phases 4-7.
 const NAV = [
+  { href: "/woadmin", label: "לוח בקרה" },
+  { href: "/woadmin/rounds", label: "סבבים" },
+  { href: "/woadmin/orders", label: "הזמנות" },
+  { href: "/woadmin/customers", label: "לקוחות" },
+  { href: "/woadmin/accounts", label: "חשבונות" },
   { href: "/woadmin/products", label: "מוצרים" },
-  { href: "/woadmin", label: "הזמנות" },
-  { href: "/woadmin/reports/suppliers", label: "דו\"ח ספקים" },
-  { href: "/woadmin/reports/items", label: "דו\"ח לפי מוצר" },
-  { href: "/woadmin/labels", label: "מדבקות" },
 ];
 
 const SETTINGS_NAV = [
   { href: "/woadmin/settings", label: "הגדרות כלליות" },
-  { href: "/woadmin/suppliers", label: "ספקים" },
+  { href: "/woadmin/suppliers", label: "ספקים ופריטי רכש" },
   { href: "/woadmin/categories", label: "קטגוריות" },
-  { href: "/woadmin/users", label: "ניהול משתמשים" },
+  { href: "/woadmin/users", label: "מנהלים" },
 ];
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const role = await getSessionRole();
-  const isAdmin = !!role?.isAdmin;
-
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen">
       <header className="bg-green-800 text-white no-print">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between flex-wrap gap-2">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between flex-wrap gap-2">
           <span className="font-bold">ניהול — בלדי בקטמון</span>
           <nav className="flex gap-4 items-center text-sm flex-wrap">
             {NAV.map((n) => (
@@ -33,7 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 {n.label}
               </Link>
             ))}
-            {isAdmin && <AdminNavDropdown label="הגדרות" items={SETTINGS_NAV} />}
+            <AdminNavDropdown label="הגדרות" items={SETTINGS_NAV} />
             <Link href="/" className="opacity-75 hover:underline" target="_blank">
               צפייה באתר
             </Link>
@@ -41,7 +40,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </nav>
         </div>
       </header>
-      <div className="max-w-5xl mx-auto p-4">{children}</div>
+      <div className="max-w-6xl mx-auto p-4">{children}</div>
     </div>
   );
 }

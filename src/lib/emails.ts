@@ -116,3 +116,31 @@ ${contactsHtml(contactsJson)}
   await sendMail(o.email as string, subject, html);
   await sql`UPDATE orders SET confirmation_sent_at = NOW() WHERE id = ${orderId}`;
 }
+
+/** Account statement / debt reminder (spec 4.3, 4.4). Returns false if there's no email. */
+export async function sendStatementEmail(customerId: number, opts: { reminder?: boolean } = {}): Promise<boolean> {
+  const { accountStatement } = await import("./customers");
+  const { customer, balance, recent } = await accountStatement(customerId);
+  if (!customer?.email) return false;
+  const status =
+    balance < 0
+      ? `<b>יתרת חוב: ${formatPrice(-balance)}</b>`
+      : balance > 0
+        ? `<b>יתרת זכות: ${formatPrice(balance)}</b>`
+        : "היתרה מאופסת.";
+  const rows = recent
+    .map(
+      (r) =>
+        `<tr><td style="${td}">${r.date}</td><td style="${td}">${escapeHtml(r.label)}${r.note ? ` · ${escapeHtml(r.note)}` : ""}</td><td style="${tdNum}" dir="ltr">${r.amount > 0 ? "+" : ""}${formatPrice(r.amount)}</td></tr>`,
+    )
+    .join("");
+  const html = wrap(`
+<p>שלום ${escapeHtml(customer.name)},</p>
+<p>${opts.reminder ? "תזכורת ידידותית: " : ""}מצב החשבון שלך בבלדי בקטמון: ${status}</p>
+${rows ? `<p>תנועות אחרונות:</p><table style="border-collapse: collapse;">${rows}</table>` : ""}
+${balance < 0 ? "<p>את התשלום אפשר להביא במזומן באיסוף הקרוב.</p>" : ""}
+<p>פירוט מלא ב<a href="${siteUrl()}/account">&quot;החשבון שלי&quot;</a>.</p>
+<p>בלדי בקטמון</p>`);
+  await sendMail(customer.email, opts.reminder ? "תזכורת: מצב החשבון בבלדי בקטמון" : "מצב החשבון שלך — בלדי בקטמון", html);
+  return true;
+}

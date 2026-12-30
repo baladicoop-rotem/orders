@@ -2,6 +2,7 @@
 // catalog, and customers. Writes to orders live in src/lib/orders.ts.
 import { sql, getSetting } from "./db";
 import { dateKey } from "./types";
+import { refreshRoundStatuses } from "./rounds";
 import { normalizeEmail, normalizePhone, type SurchargeRule, DEFAULT_SURCHARGE_RULE } from "./domain";
 
 // ---------------------------------------------------------------- types
@@ -67,6 +68,7 @@ const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v));
 
 /** The round customers order into now: the earliest round with status 'open'. */
 export async function getOpenRound(): Promise<OpenRound | null> {
+  await refreshRoundStatuses();
   const rounds = await sql`
     SELECT id, pickup_date, pickup_hours, week_note FROM rounds
     WHERE status = 'open' ORDER BY pickup_date LIMIT 1`;

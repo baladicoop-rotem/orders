@@ -58,6 +58,8 @@ const SETTINGS = {
   // {name, phone, email}, filled in by an admin.
   email_contacts: "[]",
   admin_email: "",
+  // Balances report: bulk debt reminders only for debts above this (₪).
+  debt_reminder_min: "20",
   // Duty roster (spec 4.5): self-release allowed until this many days before.
   duty_release_days: "30",
   // "החשבון שלי" stays signed in on a device for this many days.

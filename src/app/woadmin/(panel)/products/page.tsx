@@ -1,33 +1,35 @@
 import { sql } from "@/lib/db";
-import { Category, Product, Supplier } from "@/lib/types";
-import { getSessionRole } from "@/lib/auth";
-import ProductsManager from "@/components/ProductsManager";
+import ProductsManager, { type ProductRow } from "@/components/admin/ProductsManager";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProductsPage() {
-  const role = await getSessionRole();
-  const categories = (await sql`SELECT * FROM categories ORDER BY sort_order, id`) as Category[];
-  const suppliers = (await sql`SELECT * FROM suppliers ORDER BY sort_order, id`) as Supplier[];
-  const products = (await sql`SELECT * FROM products ORDER BY sort_order, id`).map((p) => ({
-    ...p,
-    price: Number(p.price),
-  })) as Product[];
-  const exclusionRows = await sql`
-    SELECT e.product_id, r.slug FROM product_round_exclusions e
-    JOIN round_types r ON r.id = e.round_type_id
-    WHERE r.slug IN ('tel_aviv', 'regular')`;
-  const excludedFromTelAvivIds = exclusionRows.filter((r) => r.slug === "tel_aviv").map((r) => r.product_id as number);
-  const excludedFromRegularIds = exclusionRows.filter((r) => r.slug === "regular").map((r) => r.product_id as number);
-
+  const [products, categories, suppliers, items] = await Promise.all([
+    sql`SELECT * FROM products ORDER BY sort_order, id`,
+    sql`SELECT id, name_he AS name FROM categories WHERE is_active = TRUE ORDER BY sort_order, id`,
+    sql`SELECT id, name, is_weekly FROM suppliers WHERE is_active = TRUE ORDER BY sort_order, id`,
+    sql`SELECT id, name, supplier_id, supplier_price, whole_units_only FROM purchase_items
+        WHERE is_active = TRUE ORDER BY sort_order, id`,
+  ]);
   return (
     <ProductsManager
-      categories={categories}
-      suppliers={suppliers}
-      products={products}
-      isAdmin={!!role?.isAdmin}
-      excludedFromTelAvivIds={excludedFromTelAvivIds}
-      excludedFromRegularIds={excludedFromRegularIds}
+      products={
+        products.map((p) => ({
+          ...p,
+          price: Number(p.price),
+          per_purchase_unit: Number(p.per_purchase_unit),
+        })) as ProductRow[]
+      }
+      categories={categories as { id: number; name: string }[]}
+      suppliers={suppliers.map((s) => ({ id: s.id as number, name: s.name as string }))}
+      weeklySupplierIds={suppliers.filter((s) => s.is_weekly).map((s) => s.id as number)}
+      purchaseItems={items.map((i) => ({
+        id: i.id as number,
+        name: i.name as string,
+        supplier_id: i.supplier_id as number,
+        supplier_price: Number(i.supplier_price),
+        whole_units_only: Boolean(i.whole_units_only),
+      }))}
     />
   );
 }

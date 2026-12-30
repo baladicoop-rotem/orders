@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
     }
 
     // ---- save
-    const totals = await computeTotals(lines, customer, existing?.surchargeWaived ?? false);
+    const totals = await computeTotals(lines, customer, existing);
     const { orderId, orderNumber } = await saveOrder({ round, customer, lines, totals, notes, editedBy: "customer" });
 
     try {

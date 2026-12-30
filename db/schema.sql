@@ -194,6 +194,9 @@ CREATE TABLE IF NOT EXISTS round_suppliers (
 -- customer's is_duty_participant at order time. Recomputed on every edit and
 -- shortage update unless surcharge_waived.
 -- total_amount = items_total + surcharge (before shortages).
+-- duty_participant: customers.is_duty_participant when the order was
+-- placed. Recomputations use this, not the customer's current flag, since a
+-- change to the flag only affects future orders (spec 4.5).
 CREATE TABLE IF NOT EXISTS orders (
   id SERIAL PRIMARY KEY,
   order_number INT NOT NULL UNIQUE,
@@ -205,6 +208,7 @@ CREATE TABLE IF NOT EXISTS orders (
   notes TEXT NOT NULL DEFAULT '',
   items_total NUMERIC(10,2) NOT NULL DEFAULT 0,
   surcharge NUMERIC(10,2) NOT NULL DEFAULT 0,
+  duty_participant BOOLEAN NOT NULL DEFAULT FALSE,
   surcharge_waived BOOLEAN NOT NULL DEFAULT FALSE,
   surcharge_waive_reason TEXT NOT NULL DEFAULT '',
   total_amount NUMERIC(10,2) NOT NULL DEFAULT 0,

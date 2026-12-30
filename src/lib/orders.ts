@@ -31,15 +31,23 @@ export type ResolvedLine = {
   frozen: boolean;
 };
 
-export type ExistingOrder = { id: number; orderNumber: number; surchargeWaived: boolean };
+export type ExistingOrder = { id: number; orderNumber: number; surchargeWaived: boolean; dutyParticipant: boolean };
 
 const MAX_QTY = 99;
 
 export async function getOrderFor(roundId: number, customerId: number): Promise<ExistingOrder | null> {
   const rows = await sql`
-    SELECT id, order_number, surcharge_waived FROM orders WHERE round_id = ${roundId} AND customer_id = ${customerId}`;
+    SELECT id, order_number, surcharge_waived, duty_participant FROM orders
+    WHERE round_id = ${roundId} AND customer_id = ${customerId}`;
   const o = rows[0];
-  return o ? { id: o.id as number, orderNumber: o.order_number as number, surchargeWaived: Boolean(o.surcharge_waived) } : null;
+  return o
+    ? {
+        id: o.id as number,
+        orderNumber: o.order_number as number,
+        surchargeWaived: Boolean(o.surcharge_waived),
+        dutyParticipant: Boolean(o.duty_participant),
+      }
+    : null;
 }
 
 function lineFromRow(r: Record<string, unknown>, frozen: boolean): ResolvedLine {
@@ -181,11 +189,22 @@ export async function resolveLines(
   return { lines, unavailable };
 }
 
-export async function computeTotals(lines: ResolvedLine[], customer: { isDutyParticipant: boolean } | null, waived = false) {
+/**
+ * Totals for a customer's lines. The participant flag is the existing
+ * order's snapshot when there is one, else the customer's current flag.
+ */
+export async function computeTotals(
+  lines: ResolvedLine[],
+  customer: { isDutyParticipant: boolean } | null,
+  existing: ExistingOrder | null,
+) {
   const rule = await getSurchargeRule();
   return orderTotals(
     lines.map((l) => ({ unitPrice: l.unitPrice, quantity: l.quantity })),
-    { isParticipant: Boolean(customer?.isDutyParticipant), waived },
+    {
+      isParticipant: existing ? existing.dutyParticipant : Boolean(customer?.isDutyParticipant),
+      waived: existing?.surchargeWaived ?? false,
+    },
     rule,
   );
 }
@@ -210,8 +229,9 @@ export async function saveOrder(opts: {
 
   const queries = [
     sql`
-      INSERT INTO orders (order_number, round_id, customer_id, customer_name, phone, email)
-      VALUES (nextval('order_number_seq'), ${roundId}, ${customerId}, ${customer.name}, ${customer.phone}, ${customer.email})
+      INSERT INTO orders (order_number, round_id, customer_id, customer_name, phone, email, duty_participant)
+      VALUES (nextval('order_number_seq'), ${roundId}, ${customerId}, ${customer.name}, ${customer.phone}, ${customer.email},
+              ${customer.isDutyParticipant})
       ON CONFLICT (round_id, customer_id) DO NOTHING`,
     sql`DELETE FROM order_items WHERE order_id = (SELECT id FROM orders WHERE round_id = ${roundId} AND customer_id = ${customerId})`,
     ...lines.map(
@@ -281,4 +301,126 @@ export async function balanceBeforeOrder(customerId: number, orderId: number | n
            COALESCE(SUM(amount) FILTER (WHERE order_id = ${orderId ?? 0} AND type = 'order_charge'), 0) AS charge
     FROM customer_transactions WHERE customer_id = ${customerId}`;
   return Math.round((Number(rows[0].b) - Number(rows[0].charge)) * 100) / 100;
+}
+
+// ---------------------------------------------------------------- admin edits
+// Admin changes (spec 4.2, 4.4) work line by line instead of replacing the
+// whole order, so a line keeps its snapshot price and its supplied
+// quantity (shortage) when only something else changes.
+
+/**
+ * Recomputes an order's totals from its lines, with supplied quantities,
+ * and syncs its 'order_charge' (-total) and 'shortage_credit' (+credit,
+ * removed when there's none) ledger rows. The participant flag is the
+ * order's own snapshot. Callers must have checked the round isn't locked.
+ */
+export async function syncOrderTotals(orderId: number, editedBy: "customer" | "admin", actor: string) {
+  const [orders, lines, rule] = await Promise.all([
+    sql`SELECT customer_id, round_id, duty_participant, surcharge_waived FROM orders WHERE id = ${orderId}`,
+    sql`SELECT unit_price, quantity, supplied_quantity FROM order_items WHERE order_id = ${orderId}`,
+    getSurchargeRule(),
+  ]);
+  const o = orders[0];
+  if (!o) return null;
+  const t = orderTotals(
+    lines.map((l) => ({
+      unitPrice: Number(l.unit_price),
+      quantity: l.quantity as number,
+      suppliedQuantity: l.supplied_quantity as number | null,
+    })),
+    { isParticipant: Boolean(o.duty_participant), waived: Boolean(o.surcharge_waived) },
+    rule,
+  );
+  const upsert = (type: string, amount: number) => sql`
+    INSERT INTO customer_transactions (customer_id, round_id, order_id, type, amount, created_by)
+    VALUES (${o.customer_id}, ${o.round_id}, ${orderId}, ${type}, ${amount}, ${actor})
+    ON CONFLICT (order_id, type)
+      WHERE order_id IS NOT NULL AND type IN ('order_charge', 'shortage_credit', 'payment', 'discount')
+    DO UPDATE SET amount = EXCLUDED.amount, updated_at = NOW()`;
+  await sql.transaction([
+    sql`UPDATE orders SET items_total = ${t.itemsTotal}, surcharge = ${t.surcharge}, total_amount = ${t.total},
+               last_edited_by = ${editedBy}, last_edited_at = NOW()
+        WHERE id = ${orderId}`,
+    upsert("order_charge", -t.total),
+    t.shortageCredit > 0
+      ? upsert("shortage_credit", t.shortageCredit)
+      : sql`DELETE FROM customer_transactions WHERE order_id = ${orderId} AND type = 'shortage_credit'`,
+  ]);
+  return t;
+}
+
+export type AdminLine = { id?: number; productId?: number; surplusItemId?: number; quantity: number };
+
+/**
+ * Makes an order's lines match `wanted`: lines with an id keep their
+ * snapshot and change quantity (a supplied quantity above the new quantity
+ * is clamped), missing ones are removed, new ones are snapshotted from the
+ * product (any product: admins can add what the shop no longer offers) or
+ * from a surplus item with enough left. Returns an error message, or null.
+ */
+export async function adminSetLines(orderId: number, wanted: AdminLine[]): Promise<string | null> {
+  const existing = await sql`SELECT id, quantity, surplus_item_id FROM order_items WHERE order_id = ${orderId}`;
+  const existingById = new Map(existing.map((l) => [l.id as number, l]));
+  const keep = new Set<number>();
+  const queries = [];
+
+  const surplus = await getSurplus(orderId);
+  const surplusById = new Map(surplus.map((s) => [s.id, s]));
+  const surplusUse = new Map<number, number>();
+
+  for (const w of wanted) {
+    const qty = Math.min(MAX_QTY, Math.floor(Number(w.quantity) || 0));
+    if (qty <= 0) continue;
+    if (w.id && existingById.has(w.id)) {
+      keep.add(w.id);
+      const sid = existingById.get(w.id)!.surplus_item_id as number | null;
+      // Hidden or used-up surplus isn't listed: an existing line keeps what it has.
+      if (sid && surplusById.has(sid)) surplusUse.set(sid, (surplusUse.get(sid) || 0) + qty);
+      queries.push(sql`
+        UPDATE order_items SET quantity = ${qty},
+               supplied_quantity = CASE WHEN supplied_quantity > ${qty} THEN ${qty} ELSE supplied_quantity END
+        WHERE id = ${w.id} AND order_id = ${orderId}`);
+    } else if (w.surplusItemId) {
+      const s = surplusById.get(Number(w.surplusItemId));
+      if (!s) return "פריט העודף כבר אינו זמין";
+      surplusUse.set(s.id, (surplusUse.get(s.id) || 0) + qty);
+      const p = await sql`
+        SELECT p.supplier_id, COALESCE(sp.name, '') AS supplier_name
+        FROM products p LEFT JOIN suppliers sp ON sp.id = p.supplier_id WHERE p.id = ${s.productId}`;
+      queries.push(sql`
+        INSERT INTO order_items (order_id, product_id, product_name_he, supplier_id, supplier_name, source,
+                                 per_purchase_unit, unit_price, quantity, surplus_item_id)
+        VALUES (${orderId}, ${s.productId}, ${s.name}, ${p[0]?.supplier_id ?? null}, ${p[0]?.supplier_name ?? ""},
+                'surplus', 1, ${s.price}, ${qty}, ${s.id})`);
+    } else if (w.productId) {
+      const rows = await sql`
+        SELECT p.id, p.name_he, p.price, p.source, p.supplier_id, COALESCE(s.name, '') AS supplier_name,
+               p.purchase_item_id, p.per_purchase_unit, pi.supplier_price
+        FROM products p
+        LEFT JOIN suppliers s ON s.id = p.supplier_id
+        LEFT JOIN purchase_items pi ON pi.id = p.purchase_item_id
+        WHERE p.id = ${Number(w.productId)}`;
+      const p = rows[0];
+      if (!p) return "מוצר לא נמצא";
+      queries.push(sql`
+        INSERT INTO order_items (order_id, product_id, product_name_he, supplier_id, supplier_name, source,
+                                 purchase_item_id, per_purchase_unit, supplier_price, unit_price, quantity)
+        VALUES (${orderId}, ${p.id}, ${p.name_he}, ${p.supplier_id}, ${p.supplier_name}, ${p.source},
+                ${p.purchase_item_id}, ${p.per_purchase_unit}, ${p.supplier_price}, ${p.price}, ${qty})`);
+    }
+  }
+  for (const [sid, used] of Array.from(surplusUse.entries())) {
+    const s = surplusById.get(sid);
+    if (!s || used > s.remaining) return `נשארו רק ${s?.remaining ?? 0} יחידות מהעודף "${s?.name ?? ""}"`;
+  }
+  const remove = existing.map((l) => l.id as number).filter((id) => !keep.has(id));
+  if (remove.length) queries.unshift(sql`DELETE FROM order_items WHERE id = ANY(${remove}) AND order_id = ${orderId}`);
+  if (queries.length) await sql.transaction(queries);
+  return null;
+}
+
+/** The round's status for an order, for "is it locked?" checks. */
+export async function orderRoundStatus(orderId: number): Promise<{ roundId: number; status: string } | null> {
+  const rows = await sql`SELECT r.id, r.status FROM orders o JOIN rounds r ON r.id = o.round_id WHERE o.id = ${orderId}`;
+  return rows.length ? { roundId: rows[0].id as number, status: rows[0].status as string } : null;
 }
