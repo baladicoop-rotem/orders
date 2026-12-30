@@ -4,6 +4,7 @@ import { sql } from "@/lib/db";
 import { defaultRoundId, israelToday, refreshRoundStatuses } from "@/lib/rounds";
 import { ROUND_STATUS_LABELS, formatDay, formatPrice } from "@/lib/format";
 import { dateKey } from "@/lib/types";
+import { getSupplierPlans } from "@/lib/purchasing";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,7 @@ export default async function DashboardPage() {
     sql`SELECT COUNT(*)::int AS n FROM customers WHERE status = 'pending' AND merged_into_id IS NULL`,
   ]);
   const c = current[0];
+  const supplierCost = c ? (await getSupplierPlans(c.id)).reduce((t, p) => t + p.cost, 0) : 0;
   const next = upcoming[0];
   const filled: string[] = next?.filled || [];
   const warnings: React.ReactNode[] = [];
@@ -68,10 +70,11 @@ export default async function DashboardPage() {
             <Link className="hover:underline" href={`/woadmin/rounds/${c.id}`}>סבב {formatDay(dateKey(c.pickup_date))}</Link>
             <span className="text-sm text-stone-500 font-normal"> · {ROUND_STATUS_LABELS[c.status] || c.status}</span>
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             <div className={tile}><div className="text-xs text-stone-500">הזמנות</div><div className="text-xl font-semibold">{c.orders}</div></div>
             <div className={tile}><div className="text-xs text-stone-500">סכום כולל</div><div className="text-xl font-semibold">{formatPrice(Number(c.total))}</div></div>
             <div className={tile}><div className="text-xs text-stone-500">סך תוספות</div><div className="text-xl font-semibold">{formatPrice(Number(c.surcharges))}</div></div>
+            <Link href={`/woadmin/purchasing?round=${c.id}`} className={tile}><div className="text-xs text-stone-500">לתשלום לספק</div><div className="text-xl font-semibold">{formatPrice(supplierCost)}</div></Link>
             <div className={`${tile} flex flex-col gap-1 text-sm`}>
               <Link className="text-green-800 underline" href={`/woadmin/orders?round=${c.id}`}>להזמנות</Link>
               <Link className="text-green-800 underline" href={`/woadmin/accounts/intake/${c.id}`}>קליטת תשלומים</Link>

@@ -82,7 +82,10 @@ Done 2026-12-30. See CLAUDE.md "Admin panel (phase 3)" for how it's built. What 
 - **Crons:** auto-open on Sunday morning; auto-close at each round supplier's closing time; Saturday-evening admin reminder (update stock, shortages and payments).
 - **Permissions:** admins (Google or email OTP). Duty members get round-scoped access only in their own week (4.9).
 
-## Phase 4: suppliers, purchasing, surplus
+## Phase 4: suppliers, purchasing, surplus (done)
+
+Done 2026-12-30. See CLAUDE.md "Purchasing and surplus (phase 4)". The transporter's "שילמתי" button moves to phase 5 with the wallet. The amount owed to the supplier follows shortages, because the plan uses supplied quantities.
+
 
 - Supplier summary in whole purchase units, plus the amount to pay (4.11).
 - Surplus list (carries over across rounds; sold or donated).

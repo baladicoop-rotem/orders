@@ -20,9 +20,9 @@ It was forked from the Walaja ordering system (`walaja-orders-new` @ `6b72cca`) 
 
 ## Status
 
-**Phases 0 (fork), 1 (data model), 2 (storefront and "החשבון שלי") and 3 (admin core) are done.** `db/schema.sql` and `src/lib/domain.ts` describe the Baladi model. The live Neon DB has this schema, plus seeded categories, suppliers and settings. It has no admin `users` row yet: the first admin must be inserted by hand (SQL) before anyone can sign in.
+**Phases 0 (fork), 1 (data model), 2 (storefront and "החשבון שלי"), 3 (admin core) and 4 (purchasing and surplus) are done.** `db/schema.sql` and `src/lib/domain.ts` describe the Baladi model. The live Neon DB has this schema, plus seeded categories, suppliers and settings. It also has the coop's admin `users` rows, added by hand with SQL. Further admins are added in the "מנהלים" screen.
 
-Phases 4–8 in `docs/PLAN.md` come next: purchasing and surplus, wallet, duty roster, messages and reports, data import. The admin nav has no entries for them yet; add each with its phase.
+Phases 5–8 in `docs/PLAN.md` come next: wallet, duty roster, messages and reports, data import. The admin nav has no entries for them yet; add each with its phase.
 
 When a phase lands, rewrite the matching part of this file in the same commit, so it never describes code that no longer exists.
 
@@ -108,7 +108,7 @@ Pure functions with no imports, so `npm test` runs them directly under Node. Kee
 
 ## Admin panel (phase 3)
 
-The nav is in `src/app/woadmin/(panel)/layout.tsx`: לוח בקרה, סבבים, הזמנות, לקוחות, חשבונות, מוצרים, plus a settings dropdown (general settings, suppliers and purchase items, categories, admins). Client components share `src/components/admin/ui.ts`, which has the class names and `api()`, a fetch wrapper that throws the server's Hebrew error.
+The nav is in `src/app/woadmin/(panel)/layout.tsx`: לוח בקרה, סבבים, הזמנות, לקוחות, חשבונות, רכש לספקים, עודפים, מוצרים, plus a settings dropdown (general settings, suppliers and purchase items, categories, admins). Client components share `src/components/admin/ui.ts`, which has the class names and `api()`, a fetch wrapper that throws the server's Hebrew error.
 
 - **Writes from admin forms** go through `src/lib/fields.ts`:
   - `pick(body, spec)` keeps only whitelisted columns and coerces them;
@@ -151,8 +151,25 @@ The nav is in `src/app/woadmin/(panel)/layout.tsx`: לוח בקרה, סבבים,
   - an admin;
   - a customer signed in to "החשבון שלי" who holds (or partners) that kind of slot in a round that isn't locked and is within 7 days of today.
 
-  Their screens live outside `/woadmin`. So far there's one: `/duty/[roundId]/intake`, saving through `PUT /api/duty/rounds/[id]/intake` with the same `IntakeScreen` component as the admin page. Their ledger rows record `"duty:<name>"`. "החשבון שלי" links there.
+  Their screens live outside `/woadmin`, and "החשבון שלי" links to them:
+  - `/duty/[roundId]/intake` for the host, saving through `PUT /api/duty/rounds/[id]/intake`, with the same `IntakeScreen` component as the admin page. Their ledger rows record `"duty:<name>"`;
+  - `/duty/[roundId]/supplier` for the transporter (see Purchasing below).
 - **Dates:** the Neon driver returns a `DATE` as a JS `Date` at local midnight. Always turn it into `"YYYY-MM-DD"` with `dateKey()`, never `toISOString()`: on a machine east of UTC (a dev machine in Israel), `toISOString()` shifts the date back a day.
+
+## Purchasing and surplus (phase 4)
+
+All in `src/lib/purchasing.ts`. Quantities are what was supplied (`supplied_quantity`, else the ordered quantity), so entering shortages also lowers what the supplier is owed. Prices are the order-time snapshots on `order_items`.
+
+- **Supplier plan** (`getSupplierPlans()`): the round's `weekly_supplier` lines run through `purchasePlan()` in `domain.ts`, one block per supplier of the purchase item. For example, 5 baskets + 3 half baskets = 6.5, rounded up to 7 at the supplier price. A product with no purchase item is bought at its own sale price, so it never leaves a surplus. `stock` and `surplus` lines aren't bought from the weekly supplier.
+- **Stock list** (`getStockLines()`): stock products ordered, by supplier. It's both the "להשלמת מלאי" report and what the transporter brings to the host. There are no stock quantities yet (spec 4.7, stage two).
+- **Money summary** (`getRoundMoney()`): revenue after shortage credits, surcharges, weekly-supplier sales against cost, and the gap that stays with the coop.
+- **Surplus**:
+  - `registerPlanSurplus()` (the "רישום העודפים" button) puts the rounding-up leftovers on `surplus_items`, one row per round and product, updated rather than duplicated, never below what was already sold or donated.
+  - `/woadmin/surplus` edits the list: quantity, shown in shop, note, donate, delete (only if nothing was sold), and add by hand. It also has the "יש עודף למכירה" text for the group.
+  - Remaining is always computed: quantity − sold − donated.
+- **Screens**: `/woadmin/purchasing?round=` (admin: per-product breakdown, supplier prices, surplus) and `/duty/[roundId]/supplier` (transporter, `getDutyAccess(id, "transport")`: whole units, amount to pay, stock to bring). Both render `SupplierSheet`, with a `wa.me` message to each supplier.
+- **Host address** (`getRoundHost()`): the host slot's customer address. It's shown only on these signed-in screens, never on the storefront or in emails (spec 4.8, 4.10).
+- **Not yet:** the transporter's "שילמתי" button records the payment in the wallet, so it comes with phase 5.
 
 ## Architecture still in use from Walaja
 

@@ -1,5 +1,5 @@
 // "החשבון שלי" (spec 3.5): balance, ledger, order history, and editing the
-// open round's order until it closes. "My shifts" joins in phase 6; for now a host sees a link to the week's cash intake.
+// open round's order until it closes. "My shifts" joins in phase 6; for now the week's host and transporter see links to their duty screens.
 import Link from "next/link";
 import { sql } from "@/lib/db";
 import { getAccountCustomerId } from "@/lib/account";
@@ -106,18 +106,22 @@ export default async function AccountPage() {
         {balance < 0 && <div className="text-sm text-ink-600 mt-1">התשלום במזומן, בזמן האיסוף.</div>}
       </section>
 
-      {duty.some((d) => d.kinds.includes("host")) && (
+      {duty.length > 0 && (
         <section className="bg-parchment-light rounded-xl border border-olive-200 p-4 my-4">
           <h2 className="font-display text-lg font-medium mb-2">התורנות שלי השבוע</h2>
           <ul className="text-sm space-y-1">
-            {duty
-              .filter((d) => d.kinds.includes("host"))
-              .map((d) => (
-                <li key={d.roundId}>
-                  אירוח ב{formatPickupDate(dateKey(d.pickupDate))} ·{" "}
-                  <Link href={`/duty/${d.roundId}/intake`} className="text-olive-700 underline">קליטת תשלומים</Link>
+            {duty.flatMap((d) =>
+              d.kinds.map((k) => (
+                <li key={`${d.roundId}:${k}`}>
+                  {k === "host" ? "אירוח" : "הובלה"} ב{formatPickupDate(dateKey(d.pickupDate))} ·{" "}
+                  {k === "host" ? (
+                    <Link href={`/duty/${d.roundId}/intake`} className="text-olive-700 underline">קליטת תשלומים</Link>
+                  ) : (
+                    <Link href={`/duty/${d.roundId}/supplier`} className="text-olive-700 underline">מה לאסוף מהספק</Link>
+                  )}
                 </li>
-              ))}
+              )),
+            )}
           </ul>
         </section>
       )}

@@ -75,6 +75,9 @@ export default async function RoundPage({ params }: { params: { id: string } }) 
         <Link href={`/woadmin/orders/items?round=${id}`} className="border border-stone-300 rounded-lg px-3 py-1.5 bg-white hover:bg-stone-50">
           מי הזמין מה
         </Link>
+        <Link href={`/woadmin/purchasing?round=${id}`} className="border border-stone-300 rounded-lg px-3 py-1.5 bg-white hover:bg-stone-50">
+          רכש לספקים
+        </Link>
       </section>
 
       <section className="bg-white rounded-xl border border-stone-200 p-4 space-y-3">

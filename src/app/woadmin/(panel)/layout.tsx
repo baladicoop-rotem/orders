@@ -10,6 +10,8 @@ const NAV = [
   { href: "/woadmin/orders", label: "הזמנות" },
   { href: "/woadmin/customers", label: "לקוחות" },
   { href: "/woadmin/accounts", label: "חשבונות" },
+  { href: "/woadmin/purchasing", label: "רכש לספקים" },
+  { href: "/woadmin/surplus", label: "עודפים" },
   { href: "/woadmin/products", label: "מוצרים" },
 ];
 
