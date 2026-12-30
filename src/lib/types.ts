@@ -17,9 +17,15 @@ export function formatPrice(n: number | string): string {
   return `${rounded % 1 === 0 ? rounded : rounded.toFixed(2)} ₪`;
 }
 
-// The Neon driver returns Postgres DATE columns as JS Date objects (UTC
-// midnight). Use this wherever a date needs to become "YYYY-MM-DD".
+// The Neon driver returns Postgres DATE columns as JS Date objects. Use this
+// wherever a DATE needs to become "YYYY-MM-DD" (not for timestamps: give
+// formatDay the full ISO string so it converts to Israel time).
 export function dateKey(d: unknown): string {
-  if (d instanceof Date) return d.toISOString().slice(0, 10);
+  // The Neon driver parses a DATE as local midnight, so read the local
+  // calendar fields: toISOString() would shift it a day back east of UTC.
+  if (d instanceof Date) {
+    const p = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
   return String(d).slice(0, 10);
 }

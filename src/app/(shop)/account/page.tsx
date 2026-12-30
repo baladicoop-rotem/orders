@@ -1,10 +1,11 @@
 // "החשבון שלי" (spec 3.5): balance, ledger, order history, and editing the
-// open round's order until it closes. "My shifts" joins in phase 6.
+// open round's order until it closes. "My shifts" joins in phase 6; for now a host sees a link to the week's cash intake.
 import Link from "next/link";
 import { sql } from "@/lib/db";
 import { getAccountCustomerId } from "@/lib/account";
 import { getBalance, getCustomer, getOpenRound } from "@/lib/shop";
 import { getExistingLines, getOrderFor } from "@/lib/orders";
+import { currentDutyRounds } from "@/lib/duty";
 import { dateKey } from "@/lib/types";
 import { TRANSACTION_LABELS, formatCloseTime, formatDay, formatPickupDate, formatPrice } from "@/lib/format";
 import AccountLogin from "@/components/AccountLogin";
@@ -39,9 +40,10 @@ export default async function AccountPage() {
     );
   }
 
-  const [balance, round, txRows, orderRows] = await Promise.all([
+  const [balance, round, duty, txRows, orderRows] = await Promise.all([
     getBalance(customer.id),
     getOpenRound(),
+    currentDutyRounds(customer.id),
     sql`
       SELECT t.id, t.type, t.amount, t.note, t.created_at, r.pickup_date, o.order_number
       FROM customer_transactions t
@@ -103,6 +105,22 @@ export default async function AccountPage() {
         </div>
         {balance < 0 && <div className="text-sm text-ink-600 mt-1">התשלום במזומן, בזמן האיסוף.</div>}
       </section>
+
+      {duty.some((d) => d.kinds.includes("host")) && (
+        <section className="bg-parchment-light rounded-xl border border-olive-200 p-4 my-4">
+          <h2 className="font-display text-lg font-medium mb-2">התורנות שלי השבוע</h2>
+          <ul className="text-sm space-y-1">
+            {duty
+              .filter((d) => d.kinds.includes("host"))
+              .map((d) => (
+                <li key={d.roundId}>
+                  אירוח ב{formatPickupDate(dateKey(d.pickupDate))} ·{" "}
+                  <Link href={`/duty/${d.roundId}/intake`} className="text-olive-700 underline">קליטת תשלומים</Link>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
 
       {round?.isOrderable && (
         <section className="bg-parchment-light rounded-xl border-2 border-olive-600 p-4 my-4">

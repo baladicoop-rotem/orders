@@ -3,6 +3,7 @@
 import { sql } from "./db";
 import { balanceLine, normalizePhone } from "./domain";
 import { TRANSACTION_LABELS, formatDay, formatPrice, siteUrl } from "./format";
+import { dateKey } from "./types";
 
 /** Another live customer already using this phone (primary or extra), if any. */
 export async function phoneOwner(phone: string, exceptCustomerId = 0): Promise<number | null> {
@@ -33,7 +34,7 @@ export async function accountStatement(customerId: number, limit = 10) {
   ]);
   const balance = Number(b[0].b);
   const recent: StatementRow[] = rows.map((r) => ({
-    date: formatDay(r.pickup_date ? (r.pickup_date instanceof Date ? r.pickup_date.toISOString().slice(0, 10) : String(r.pickup_date)) : r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at)),
+    date: r.pickup_date ? formatDay(dateKey(r.pickup_date)) : formatDay(new Date(r.created_at).toISOString()),
     label: TRANSACTION_LABELS[r.type as string] || (r.type as string),
     amount: Number(r.amount),
     note: [r.order_number ? `הזמנה ${r.order_number}` : "", r.note as string].filter(Boolean).join(" · "),

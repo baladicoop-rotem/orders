@@ -20,20 +20,20 @@ It was forked from the Walaja ordering system (`walaja-orders-new` @ `6b72cca`) 
 
 ## Status
 
-**Phases 0 (fork), 1 (data model) and 2 (storefront and "החשבון שלי") are done.** `db/schema.sql` and `src/lib/domain.ts` describe the Baladi model. The live Neon DB has this schema, plus seeded categories, suppliers and settings. There's no admin UI for rounds or products yet (phase 3), so the storefront shows the closed message until rounds exist.
+**Phases 0 (fork), 1 (data model), 2 (storefront and "החשבון שלי") and 3 (admin core) are done.** `db/schema.sql` and `src/lib/domain.ts` describe the Baladi model. The live Neon DB has this schema, plus seeded categories, suppliers and settings. It has no admin `users` row yet: the first admin must be inserted by hand (SQL) before anyone can sign in.
 
-**The admin panel is still inherited Walaja code written against the old schema.** That includes:
+Phases 4–8 in `docs/PLAN.md` come next: purchasing and surplus, wallet, duty roster, messages and reports, data import. The admin nav has no entries for them yet; add each with its phase.
 
-- the admin orders, products, categories, suppliers, users and settings pages, and their `/api/admin` routes;
-- the labels, supplier and items reports;
-- most of `src/lib/types.ts` (the storefront uses `src/lib/shop.ts`'s types instead).
+When a phase lands, rewrite the matching part of this file in the same commit, so it never describes code that no longer exists.
 
-Those pages and routes still reference tables that no longer exist (`round_types`, `pickup_points`, `product_round_exclusions`, `delivery_date` on orders...). They compile, but fail at runtime. Phases 2–3 replace them.
+Walaja-only features with no Baladi equivalent were deleted. Phase 3 replaced the whole Walaja admin panel. The deleted features:
 
-- Don't patch them piecemeal. Rewrite each area as its phase in `docs/PLAN.md` says.
-- When a phase lands, rewrite the matching part of this file in the same commit, so it never describes code that no longer exists.
-
-Walaja-only features with no Baladi equivalent were deleted outright in phase 1: bookkeeping/`cash_transfers`/kupa, pickup points and volunteer assignments, the distribution and rounds-comparison reports, packaging and supplier deductions, the reminder-email and auto-open crons, and the WhatsApp reminder list.
+- bookkeeping: `cash_transfers` and the kupa;
+- pickup points, volunteer assignments, and volunteer roles on `users`;
+- round types;
+- the distribution, labels, supplier and items reports;
+- packaging and supplier deductions;
+- the old crons and the WhatsApp reminder list.
 
 ## Commands
 
@@ -55,7 +55,7 @@ node --use-system-ca --env-file=.env.local db/seed.mjs   # apply schema + seed (
   - `BLOB_READ_WRITE_TOKEN` (optional);
   - `CRON_SECRET`;
   - `NEXT_PUBLIC_SITE_URL`. There's no domain yet, so it falls back to `https://baladi-orders.vercel.app`.
-- **Crons:** `vercel.json` crons are intentionally empty until phase 3 adds Baladi's schedule (auto-open on Sunday morning, close per round supplier, Saturday-night admin reminder).
+- **Crons:** one, `GET /api/cron/weekly` on Saturday evening (see Admin panel below). It's authenticated with `CRON_SECRET` as a bearer token, and sits outside the middleware matcher.
 
 ## Data model (`db/schema.sql`)
 
@@ -86,7 +86,7 @@ Rules the code must keep:
 - **Wallet.** Customer cash isn't duplicated into `wallet_entries`. Wallet balance = `SUM(wallet_entries.amount)` + `SUM(customer_transactions.amount)` where `type = 'payment' AND into_wallet`.
   - A duty member's `deposit`/`repayment` is mirrored by a linked `wallet_deposit`/`wallet_repayment` row on their customer account (it counts as credit).
   - The current wallet holder is the latest `wallet_handovers` row.
-- **Admins vs duty members.** `users` holds admins only. Duty members aren't users: their access comes from holding a `duty_slots` row in the current week (phase 3). Self-release of a slot is allowed only until `settings.duty_release_days` (30) before it (`canSelfRelease()`).
+- **Admins vs duty members.** `users` holds admins only. Duty members aren't users: their access comes from holding a `duty_slots` row in the current week (`src/lib/duty.ts`). Self-release of a slot is allowed only until `settings.duty_release_days` (30) before it (`canSelfRelease()`).
 
 ## Business rules (`src/lib/domain.ts`)
 
@@ -106,6 +106,54 @@ Pure functions with no imports, so `npm test` runs them directly under Node. Kee
 - **Confirmation email:** `sendOrderConfirmation()` in `src/lib/emails.ts`, on every submit and edit (spec 6.1). No pickup address in it. User text is escaped with `escapeHtml()`.
 - **Local testing:** without `GMAIL_USER`, `sendMail()` prints to the console outside production, so codes show up in the dev server log. Test against a Neon dev branch, not production: put its `DATABASE_URL` in `.env.development.local` (git-ignored, wins over `.env.local` in `next dev`).
 
+## Admin panel (phase 3)
+
+The nav is in `src/app/woadmin/(panel)/layout.tsx`: לוח בקרה, סבבים, הזמנות, לקוחות, חשבונות, מוצרים, plus a settings dropdown (general settings, suppliers and purchase items, categories, admins). Client components share `src/components/admin/ui.ts`, which has the class names and `api()`, a fetch wrapper that throws the server's Hebrew error.
+
+- **Writes from admin forms** go through `src/lib/fields.ts`:
+  - `pick(body, spec)` keeps only whitelisted columns and coerces them;
+  - `insertRow`/`updateRow` build the SQL;
+  - each API folder has a `spec.ts` listing its columns.
+
+  Master data is deactivated, not deleted. That covers suppliers, purchase items, admins and products with history.
+- **Rounds** (`src/lib/rounds.ts`). Status moves lazily: the storefront and the admin pages call `refreshRoundStatuses()`, which:
+  - opens a `draft` round once `opens_at` has passed (NULL means it never opens by itself);
+  - closes an `open` round once every round supplier's `closes_at` has passed;
+  - marks a round `collected` after its pickup date.
+
+  Only an admin sets `locked`, with `PATCH /api/admin/rounds/[id]` `{action: "lock"}`. Nothing moves a round backwards, so a manual change wins.
+
+  `suggestNextRound()` gives a new round its defaults: a week after the last pickup, the next weekly supplier in rotation, and closing and opening times from settings. Times are Israel-local `"YYYY-MM-DDTHH:MM"` strings, converted in SQL.
+- **Orders.** Every admin change goes through `adminSetLines()`, then `syncOrderTotals()`.
+  - `adminSetLines()` works line by line, so a line keeps its snapshot price and its supplied quantity.
+  - `syncOrderTotals()` recomputes the totals and upserts the order's `order_charge` and `shortage_credit` rows.
+  - The surcharge uses `orders.duty_participant` (the flag at order time), not the customer's current flag.
+  - A surcharge waiver needs a reason.
+  - Deleting an order removes its charge and credit rows. Its payments stay, with `order_id` set to NULL.
+  - Nothing on an order changes once its round is locked.
+- **Customers** (`src/lib/customers.ts`).
+  - A phone is unique across `customers.phone_digits` and `customer_contacts`. `phoneOwner()` checks this on every save.
+  - `mergeCustomers()` moves everything from a duplicate to the customer being kept, adds the duplicate's phone and email as contacts, and marks the duplicate inactive with `merged_into_id`. It refuses when both have an order in the same round.
+  - The customer card records three kinds of ledger entry: payment; discount (reason required); manual +/− (note required). A manual entry is the only way to fix a locked round.
+- **Accounts** (`src/lib/accounts.ts`), each round until it's locked:
+  - **Cash intake** (`getIntakeRows`/`saveIntake`): one `payment` row (into the wallet) and one `discount` row per order, upserted, so saving again never doubles. "Previous balance" is everything not tied to that order.
+  - **Shortages** (`saveShortages`): `supplied_quantity` per line (NULL means fully supplied), then `syncOrderTotals()`.
+  - **Balances report**, with a CSV export and debt reminders. The bulk reminder emails everyone owing at least `debt_reminder_min`; each debtor also gets a `wa.me` link.
+- **Dashboard** warnings:
+  - past rounds not locked yet;
+  - no next round;
+  - no transporter or host for the next round;
+  - customers waiting for approval.
+- **Weekly cron** (`/api/cron/weekly`, `0 17 * * 6` UTC, which is Saturday 19:00 or 20:00 Israel time):
+  - if there's no next round, it creates one with `suggestNextRound()`. The round then opens by itself at `opens_at`, Sunday morning by default;
+  - it emails `admin_email` to update and lock past rounds.
+- **Duty members** (`src/lib/duty.ts`). `getDutyAccess(roundId, kind)` allows:
+  - an admin;
+  - a customer signed in to "החשבון שלי" who holds (or partners) that kind of slot in a round that isn't locked and is within 7 days of today.
+
+  Their screens live outside `/woadmin`. So far there's one: `/duty/[roundId]/intake`, saving through `PUT /api/duty/rounds/[id]/intake` with the same `IntakeScreen` component as the admin page. Their ledger rows record `"duty:<name>"`. "החשבון שלי" links there.
+- **Dates:** the Neon driver returns a `DATE` as a JS `Date` at local midnight. Always turn it into `"YYYY-MM-DD"` with `dateKey()`, never `toISOString()`: on a machine east of UTC (a dev machine in Israel), `toISOString()` shifts the date back a day.
+
 ## Architecture still in use from Walaja
 
 - **Routing.** `src/app/(shop)/` is the public storefront. Its route group exists so `(shop)/layout.tsx` can give it its own look:
@@ -114,10 +162,14 @@ Pure functions with no imports, so `npm test` runs them directly under Node. Kee
 
   The admin panel deliberately keeps stock `green-700`/`stone-*` and the system font. Don't mix the two.
 - **Admin panel.** It lives at `/woadmin/*` and `/api/admin/*`, mounted at `/woadmin` (not `/admin`) on purpose; keep that naming.
-- **Admin auth.** Gated by `src/middleware.ts`, which reads the NextAuth v4 JWT with `getToken()`.
-  - Google sign-in: `src/lib/authOptions.ts`, JWT sessions signed with `SESSION_SECRET`.
-  - Non-admins are blocked from all `/api/admin` mutations and from the settings pages (`ADMIN_ONLY_PREFIXES`).
-  - The `signIn` callback redirects to `/woadmin/login?error=…&email=…`, so the login page can show the exact email Google returned. Matching uses `normalizeEmailForLogin()`, which handles Gmail dots and `+` aliases.
+- **Admin auth.** Gated by `src/middleware.ts`, which reads the NextAuth v4 JWT with `getToken()`. It requires `token.isAdmin` on every `/woadmin/*` page except `/woadmin/login`, and on every `/api/admin/*` route. APIs get a 401; pages redirect to the login page.
+  - There are no partial roles: every `users` row is an admin.
+  - Two sign-in methods, both in `src/lib/authOptions.ts`, with JWT sessions signed with `SESSION_SECRET`:
+    - Google;
+    - an emailed code (CredentialsProvider `email-code`). `POST /api/admin-login` sends the code and always answers ok, so it can't be used to probe which emails are admins.
+  - Both match the email against an active `is_admin` row (`findAdminByEmail()`) through `normalizeEmailForLogin()`, which ignores case, Gmail dots and `+` aliases.
+  - A rejected Google sign-in redirects to `/woadmin/login?error=…&email=…`, so the page shows the exact email Google returned.
+  - Server code gets the admin with `getAdmin()`. Ledger rows record `adminActor()`, `"admin:<name>"`, in `created_by`.
 - **Data access.** `src/lib/db.ts` exports a lazy Neon `sql` client built with `fetchOptions: { cache: "no-store" }`. Without it, Next's Data Cache can serve stale reads. Don't remove it.
   - `getSetting`/`setSetting` read and write the `settings` table.
   - Routes touching per-request DB state declare `export const dynamic = "force-dynamic"`.

@@ -32,13 +32,3 @@ export async function setSetting(key: string, value: string) {
   await sql`INSERT INTO settings (key, value) VALUES (${key}, ${value})
             ON CONFLICT (key) DO UPDATE SET value = ${value}`;
 }
-
-// Walaja-era helper still used by the admin order-item routes, which phase 3
-// rewrites. New code saves orders through saveOrder() in src/lib/orders.ts,
-// which also keeps the surcharge and the ledger charge in sync.
-export async function recalcOrderTotal(orderId: number) {
-  await sql`
-    UPDATE orders SET total_amount = COALESCE(
-      (SELECT SUM(quantity * unit_price) FROM order_items WHERE order_id = ${orderId}), 0
-    ) WHERE id = ${orderId}`;
-}

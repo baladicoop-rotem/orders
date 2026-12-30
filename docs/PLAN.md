@@ -63,7 +63,14 @@ Done 2026-12-29. See CLAUDE.md "Storefront and החשבון שלי" for how it's
   - Lets the customer edit the open round's order until it closes.
   - Includes "my shifts" plus open-slot sign-up (phase 6).
 
-## Phase 3: admin core
+## Phase 3: admin core (done)
+
+Done 2026-12-30. See CLAUDE.md "Admin panel (phase 3)" for how it's built. What changed from the plan:
+
+- **Opening and closing** happen lazily (`refreshRoundStatuses()` on every visit) instead of by cron, because Vercel's Hobby plan runs crons at most once a day. The one cron, Saturday evening, creates next week's round and sends the admin reminder.
+- **Duty access** covers only the host's cash intake so far. The transporter's supplier screen comes with phase 4 and the roster with phase 6, both on the same `getDutyAccess()`.
+- **Categories and image upload** were kept from Walaja.
+
 
 - **Orders:** full editing that keeps the ledger charge and surcharge in sync; delete reverses the charge; manual orders.
 - **Customers:** list, card with ledger, approve new customers, merge duplicates, deactivate.

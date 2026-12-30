@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
 import { formatDay, formatPrice } from "@/lib/format";
+import { dateKey } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: { 
             WHEN 'duty' THEN c.is_duty_participant AND c.status <> 'inactive'
             ELSE c.status <> 'inactive'
           END
-    ORDER BY c.name`;
+    `;
+  rows.sort((a, b) => String(a.name).localeCompare(String(b.name), "he"));
   const sum = rows.reduce((s, r) => s + Number(r.balance), 0);
 
   return (
@@ -89,7 +91,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: { 
                   <td className="p-2">{r.email}</td>
                   <td className={`p-2 ${bal < 0 ? "text-red-700" : bal > 0 ? "text-green-700" : ""}`} dir="ltr">{formatPrice(bal)}</td>
                   <td className="p-2">{Number(r.order_count)}</td>
-                  <td className="p-2">{r.last_pickup ? formatDay(String(r.last_pickup instanceof Date ? r.last_pickup.toISOString().slice(0, 10) : r.last_pickup)) : ""}</td>
+                  <td className="p-2">{r.last_pickup ? formatDay(dateKey(r.last_pickup)) : ""}</td>
                 </tr>
               );
             })}

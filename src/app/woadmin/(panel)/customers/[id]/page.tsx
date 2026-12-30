@@ -4,12 +4,14 @@ import { sql } from "@/lib/db";
 import { TRANSACTION_LABELS, formatDay, formatPrice } from "@/lib/format";
 import { accountStatement, statementText } from "@/lib/customers";
 import { waLink } from "@/lib/whatsapp";
+import { dateKey } from "@/lib/types";
 import CustomerDetailsForm from "@/components/admin/CustomerDetailsForm";
 import CustomerAccountPanel from "@/components/admin/CustomerAccountPanel";
 
 export const dynamic = "force-dynamic";
 
-const day = (d: unknown) => formatDay(d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10));
+const day = (d: unknown) => formatDay(dateKey(d));
+const whenOf = (pickup: unknown, created: unknown) => (pickup ? day(pickup) : formatDay(new Date(created as string).toISOString()));
 
 // Customer card (spec 4.3): details, contacts, balance and full ledger with a
 // running balance, orders, duty slots, actions.
@@ -97,7 +99,7 @@ export default async function CustomerPage({ params }: { params: { id: string } 
           <tbody>
             {[...withRunning].reverse().map((t) => (
               <tr key={t.id} className="border-t border-stone-100">
-                <td className="p-2">{day(t.pickup_date || t.created_at)}</td>
+                <td className="p-2">{whenOf(t.pickup_date, t.created_at)}</td>
                 <td className="p-2">{TRANSACTION_LABELS[t.type] || t.type}{t.into_wallet ? " (לארנק)" : ""}</td>
                 <td className="p-2">
                   {t.order_id && <Link className="text-green-800 hover:underline" href={`/woadmin/orders/${t.order_id}`}>הזמנה {t.order_number}</Link>}

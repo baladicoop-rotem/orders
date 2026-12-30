@@ -17,5 +17,6 @@ export async function GET(req: NextRequest) {
       OR (${digits.length >= 3} AND (c.phone_digits LIKE ${"%" + digits + "%"} OR (cc.kind = 'phone' AND cc.value_key LIKE ${"%" + digits + "%"})))
     )
     ORDER BY c.name LIMIT 20`;
+  rows.sort((a, b) => String(a.name).localeCompare(String(b.name), "he"));
   return NextResponse.json({ customers: rows });
 }
