@@ -183,7 +183,22 @@ export function supplierNameFor(product) {
 }
 
 /**
- * The category (by name) for a new product. First matching rule wins;
+ * The prices tab's row 5 ("מקור"): a weekly supplier, coop stock, or stock
+ * that's out right now. Returns { supplier (name in the suppliers table, or
+ * null), stock, available }, or null when the cell is empty or unknown.
+ */
+export function productSourceFrom(text) {
+  const t = cleanName(text);
+  if (/טאופיק/.test(t)) return { supplier: "טאופיק", stock: false, available: true };
+  if (/ואדי/.test(t)) return { supplier: "וואדי פוכין", stock: false, available: true };
+  if (/לא במלאי/.test(t)) return { supplier: null, stock: true, available: false };
+  if (/מלאי/.test(t)) return { supplier: null, stock: true, available: true };
+  return null;
+}
+
+/**
+ * The category (by name) for a new product, when the prices tab's row 3
+ * doesn't give one. First matching rule wins;
  * anything else is pantry. Admins fix the odd one in the products screen.
  */
 const BASKET = /(^|\s)סל(\s|$)/; // not "סלט"

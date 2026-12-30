@@ -8,6 +8,7 @@ import {
   parseDutyCell,
   parseScheduleBlocks,
   pickupInWeek,
+  productSourceFrom,
   purchaseUnitFor,
   rolesFrom,
   rosterStatusFrom,
@@ -94,4 +95,12 @@ test("product rules: baskets, eggs, and not confusing salad with a basket", () =
   assert.equal(categoryNameFor("חמאת בוטנים"), "ממרחים, דבש ודיבס");
   assert.equal(categoryNameFor("חצי ק\"ג חמאה מהואדי"), "גבינות ומוצרי חלב");
   assert.equal(categoryNameFor("קינואה לבנה"), "מזווה ותפזורת");
+});
+
+test("productSourceFrom reads the prices tab's source row", () => {
+  assert.deepEqual(productSourceFrom("ואדי"), { supplier: "וואדי פוכין", stock: false, available: true });
+  assert.deepEqual(productSourceFrom("טאופיק"), { supplier: "טאופיק", stock: false, available: true });
+  assert.deepEqual(productSourceFrom("מלאי קואופ"), { supplier: null, stock: true, available: true });
+  assert.deepEqual(productSourceFrom("לא במלאי"), { supplier: null, stock: true, available: false });
+  assert.equal(productSourceFrom(""), null);
 });

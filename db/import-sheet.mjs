@@ -7,7 +7,9 @@
 // would do. It prints counts and sheet cell references only, never names,
 // phones or emails, so its output is safe to paste anywhere.
 //
-// --sheet   the orders sheet: "prices" tab (row 1 names, row 2 prices) and
+// --sheet   the orders sheet: "prices" tab (row 1 names, row 2 prices,
+//           optional row 3 category and row 5 source: טאופיק / ואדי /
+//           מלאי קואופ / לא במלאי) and
 //           "customers" tab (name, 3 emails, 3 phones, duty participant "V",
 //           balance, address).
 // --duty    the duty sheet: "שמות ותפקיד" (roster) and the schedule tab.
@@ -33,6 +35,7 @@ import {
   parseDutyCell,
   parseScheduleBlocks,
   pickupInWeek,
+  productSourceFrom,
   purchaseUnitFor,
   rolesFrom,
   rosterStatusFrom,
@@ -131,6 +134,9 @@ if (sheet && ONLY.has("products")) {
   const values = prices[1] ?? [];
   const existing = new Map((await sql`SELECT id, name_he, price FROM products`).map((p) => [cleanName(p.name_he), p]));
   const cats = new Map((await sql`SELECT id, name_he FROM categories`).map((c) => [c.name_he, c.id]));
+  let catOrder = Number((await sql`SELECT COALESCE(MAX(sort_order), 0) AS m FROM categories`)[0].m);
+  const newCategories = [];
+  let guessed = 0, unavailable = 0;
   const supByName = new Map(suppliers.map((s) => [s.name, s]));
   let added = 0, repriced = 0, same = 0;
   const badPrice = [];
@@ -153,10 +159,22 @@ if (sheet && ONLY.has("products")) {
       continue;
     }
     added++;
-    const sup = supByName.get(supplierNameFor(name) ?? "") ?? null;
-    const weekly = Boolean(sup?.is_weekly);
-    const catName = categoryNameFor(name);
-    if (!cats.has(catName)) noCategory.add(catName);
+    const src = productSourceFrom(prices[4]?.[c]);
+    const sheetCat = cleanName(prices[2]?.[c]);
+    if (!src || !sheetCat) guessed++;
+    // A stock product keeps its maker (אום הרון, הביקעה) as its supplier.
+    const fromName = supByName.get(supplierNameFor(name) ?? "") ?? null;
+    const sup = src?.supplier ? supByName.get(src.supplier) ?? null : src?.stock ? (fromName?.is_weekly ? null : fromName) : fromName;
+    const weekly = Boolean(sup?.is_weekly) && !src?.stock;
+    const available = src ? src.available : true;
+    if (!available) unavailable++;
+    const catName = sheetCat || categoryNameFor(name);
+    if (!cats.has(catName)) {
+      if (sheetCat) {
+        newCategories.push(catName);
+        cats.set(catName, APPLY ? (await sql`INSERT INTO categories (name_he, sort_order) VALUES (${catName}, ${++catOrder}) RETURNING id`)[0].id : -1);
+      } else noCategory.add(catName);
+    }
     if (!APPLY) continue;
     let purchaseItemId = null;
     let perUnit = 1;
@@ -170,14 +188,17 @@ if (sheet && ONLY.has("products")) {
           VALUES (${sup.id}, ${unit.item}, ${price * perUnit}, TRUE) RETURNING id`)[0].id;
     }
     await sql`
-      INSERT INTO products (name_he, price, category_id, supplier_id, source, purchase_item_id, per_purchase_unit, sort_order)
+      INSERT INTO products (name_he, price, category_id, supplier_id, source, purchase_item_id, per_purchase_unit, is_available, sort_order)
       VALUES (${name}, ${price}, ${cats.get(catName) ?? null}, ${sup?.id ?? null}, ${weekly ? "weekly_supplier" : "stock"},
-              ${purchaseItemId}, ${perUnit}, ${c})`;
+              ${purchaseItemId}, ${perUnit}, ${available}, ${c})`;
   }
   say(`products: ${added} new, ${repriced} price changed, ${same} unchanged`);
   if (badPrice.length) say(`  skipped, price not a number: prices!${refs(badPrice)}`);
   if (noCategory.size) say(`  categories missing from the DB (products left without one): ${[...noCategory].join(", ")}`);
-  if (added) say("  new products: supplier and category guessed from the name, purchase units set for baskets and eggs. Check them in /woadmin/products.");
+  if (newCategories.length) say(`  new categories from the sheet: ${newCategories.join(", ")}`);
+  if (unavailable) say(`  ${unavailable} new products marked not available ("לא במלאי")`);
+  if (guessed) say(`  ${guessed} new products had no category or source in the sheet: guessed from the name`);
+  if (added) say("  purchase units set for weekly baskets and eggs. Check new products in /woadmin/products.");
 }
 
 // ---------------------------------------------------------------- customers + balances
