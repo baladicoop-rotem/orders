@@ -53,5 +53,28 @@ export async function sendMail(to: string, subject: string, html: string) {
     return;
   }
   const from = `בלדי בקטמון <${fromAddress()}>`;
-  await getTransport().sendMail({ from, to, subject, html });
+  try {
+    await getTransport().sendMail({ from, to, subject, html });
+  } catch (e) {
+    if ((e as { code?: string }).code === "EAUTH") console.error("mail auth diagnostics", authDiagnostics());
+    throw e;
+  }
+}
+
+// Describes the configured credentials without revealing them, to tell a
+// mistyped login from a wrong kind of key in the logs.
+function authDiagnostics() {
+  const relay = usingSmtpRelay();
+  const user = (relay ? process.env.SMTP_USER : process.env.GMAIL_USER) ?? "";
+  const pass = (relay ? process.env.SMTP_PASS : process.env.GMAIL_APP_PASSWORD) ?? "";
+  return {
+    mode: relay ? "smtp-relay" : "gmail",
+    host: relay ? process.env.SMTP_HOST : "smtp.gmail.com",
+    port: relay ? process.env.SMTP_PORT || "587" : "465",
+    userDomain: user.includes("@") ? user.split("@").pop() : "(no @)",
+    userHasWhitespace: user !== user.trim() || /\s/.test(user),
+    passLength: pass.length,
+    passPrefix: pass.indexOf("-") > 0 && pass.indexOf("-") < 12 ? pass.slice(0, pass.indexOf("-") + 1) : "(none)",
+    passHasWhitespace: /\s/.test(pass),
+  };
 }
