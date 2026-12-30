@@ -51,7 +51,7 @@ node --use-system-ca --env-file=.env.local db/seed.mjs   # apply schema + seed (
 - **The rest:**
   - `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (redirect URI `https://<domain>/api/auth/callback/google`);
   - `NEXTAUTH_URL`, `SESSION_SECRET`;
-  - `GMAIL_USER`/`GMAIL_APP_PASSWORD` (the coop Gmail, App Password with 2-step verification);
+  - `GMAIL_USER`/`GMAIL_APP_PASSWORD` (the coop Gmail, App Password with 2-step verification), or instead `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASS`/`MAIL_FROM` for any SMTP relay such as Brevo (used instead of Gmail when `SMTP_HOST` is set, see `src/lib/mailer.ts`);
   - `BLOB_READ_WRITE_TOKEN` (optional);
   - `CRON_SECRET`;
   - `NEXT_PUBLIC_SITE_URL`. There's no custom domain yet, so it falls back to the Vercel address `https://orders-eosin-seven.vercel.app`.
@@ -104,7 +104,7 @@ Pure functions with no imports, so `npm test` runs them directly under Node. Kee
 - **Cart:** `src/lib/cart.ts` (localStorage). Keys are `p:<productId>` / `s:<surplusItemId>`, the same keys the server uses. Edit mode (`startEditing()`) loads the open order into the cart, and checkout then sends `editing: true`.
 - **Sessions:** `src/lib/account.ts`, an HMAC-signed `baladi_account` cookie (customer id + expiry, `settings.account_session_days`), signed with `SESSION_SECRET`. Separate from the admin NextAuth session. Codes for sign-in always go to the email on file.
 - **Confirmation email:** `sendOrderConfirmation()` in `src/lib/emails.ts`, on every submit and edit (spec 6.1). No pickup address in it. User text is escaped with `escapeHtml()`.
-- **Local testing:** without `GMAIL_USER`, `sendMail()` prints to the console outside production, so codes show up in the dev server log. Test against a Neon dev branch, not production: put its `DATABASE_URL` in `.env.development.local` (git-ignored, wins over `.env.local` in `next dev`).
+- **Local testing:** without `GMAIL_USER` or `SMTP_HOST`, `sendMail()` prints to the console outside production, so codes show up in the dev server log. Test against a Neon dev branch, not production: put its `DATABASE_URL` in `.env.development.local` (git-ignored, wins over `.env.local` in `next dev`).
 
 ## Admin panel (phase 3)
 
