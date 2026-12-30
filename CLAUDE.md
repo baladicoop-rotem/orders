@@ -182,7 +182,7 @@ All in `src/lib/purchasing.ts`. Quantities are what was supplied (`supplied_quan
 - **Admin auth.** Gated by `src/middleware.ts`, which reads the NextAuth v4 JWT with `getToken()`. It requires `token.isAdmin` on every `/woadmin/*` page except `/woadmin/login`, and on every `/api/admin/*` route. APIs get a 401; pages redirect to the login page.
   - There are no partial roles: every `users` row is an admin.
   - Two sign-in methods, both in `src/lib/authOptions.ts`, with JWT sessions signed with `SESSION_SECRET`:
-    - Google;
+    - Google, optional: the provider and its button exist only when `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` are set (the coop runs without it, since Google Cloud asks for a credit card at sign-up);
     - an emailed code (CredentialsProvider `email-code`). `POST /api/admin-login` sends the code and always answers ok, so it can't be used to probe which emails are admins.
   - Both match the email against an active `is_admin` row (`findAdminByEmail()`) through `normalizeEmailForLogin()`, which ignores case, Gmail dots and `+` aliases.
   - A rejected Google sign-in redirects to `/woadmin/login?error=…&email=…`, so the page shows the exact email Google returned.
