@@ -115,6 +115,8 @@ Done 2026-12-30. See CLAUDE.md "Duty roster (phase 6)". The message wording foll
 
 ## Phase 7: distribution day
 
+Done 2026-12-30. See CLAUDE.md "Distribution day and reports (phase 7)". Also: the reports hub (spec 5), with a money summary per round.
+
 - Labels and the pickup list.
 - The host's WhatsApp message (the address appears only there).
 - Secret-link order summary for the weekly group; it expires when the round locks.

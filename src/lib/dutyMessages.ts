@@ -139,7 +139,7 @@ async function messageLines(c: SlotCtx, kind: DutyMessageKind): Promise<{ subjec
     const orders = await sql`SELECT COUNT(*)::int AS n FROM orders WHERE round_id = ${c.roundId}`;
     lines.push(`פרטים לחלוקה מחר, ${when}${c.pickupHours ? ` (${c.pickupHours})` : ""}:`);
     lines.push(`- ${orders[0].n} הזמנות.${baskets.length ? ` לחלק: ${baskets.filter((b) => b.q > 0).map((b) => `${b.product_name_he} × ${b.q}`).join(", ")}.` : ""}`);
-    lines.push("- לשלוח הודעה בקבוצה עם השעות והכתובת כשהסלים מוכנים.");
+    lines.push(`- כשהסלים מוכנים: הודעה מוכנה לקבוצה, מדבקות ורשימת איסוף במסך יום החלוקה: ${siteUrl()}/duty/${c.roundId}/distribution`);
     lines.push(`- בסוף: לקלוט את התשלומים (${siteUrl()}/duty/${c.roundId}/intake) ולספור את הארנק (${siteUrl()}/duty/${c.roundId}/wallet).`);
     if (nextTransporter.length) {
       lines.push(`- בשבוע הבא מוביל/ה ${nextTransporter[0].name}${nextTransporter[0].phone ? ` (${nextTransporter[0].phone})` : ""} — הארנק עובר אליו/ה.`);

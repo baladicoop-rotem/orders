@@ -3,7 +3,7 @@ import LogoutButton from "@/components/LogoutButton";
 import AdminNavDropdown from "@/components/AdminNavDropdown";
 import BrandMark from "@/components/BrandMark";
 
-// Admin-only (src/middleware.ts). Menu per spec 4: reports join in phase 7.
+// Admin-only (src/middleware.ts). Menu per spec 4.
 const NAV = [
   { href: "/woadmin", label: "לוח בקרה" },
   { href: "/woadmin/rounds", label: "סבבים" },
@@ -14,6 +14,7 @@ const NAV = [
   { href: "/woadmin/purchasing", label: "רכש לספקים" },
   { href: "/woadmin/surplus", label: "עודפים" },
   { href: "/woadmin/wallet", label: "ארנק" },
+  { href: "/woadmin/reports", label: "דוחות" },
   { href: "/woadmin/products", label: "מוצרים" },
 ];
 

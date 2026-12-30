@@ -88,6 +88,7 @@ export default async function DashboardPage() {
             <div className={`${tile} flex flex-col gap-1 text-sm`}>
               <Link className="text-teal-800 underline" href={`/woadmin/orders?round=${c.id}`}>להזמנות</Link>
               <Link className="text-teal-800 underline" href={`/woadmin/accounts/intake/${c.id}`}>קליטת תשלומים</Link>
+              <Link className="text-teal-800 underline" href={`/woadmin/reports?round=${c.id}`}>דוחות ויום החלוקה</Link>
             </div>
           </div>
         </section>

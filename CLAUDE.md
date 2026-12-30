@@ -20,9 +20,9 @@ It was forked from the Walaja ordering system (`walaja-orders-new` @ `6b72cca`) 
 
 ## Status
 
-**Phases 0 (fork), 1 (data model), 2 (storefront and "החשבון שלי"), 3 (admin core), 4 (purchasing and surplus), 5 (wallet) and 6 (duty roster) are done.** `db/schema.sql` and `src/lib/domain.ts` describe the Baladi model. The live Neon DB has this schema, plus seeded categories, suppliers and settings. It also has the coop's admin `users` rows, added by hand with SQL. Further admins are added in the "מנהלים" screen.
+**Phases 0 (fork), 1 (data model), 2 (storefront and "החשבון שלי"), 3 (admin core), 4 (purchasing and surplus), 5 (wallet), 6 (duty roster) and 7 (distribution day and reports) are done.** `db/schema.sql` and `src/lib/domain.ts` describe the Baladi model. The live Neon DB has this schema, plus seeded categories, suppliers and settings. It also has the coop's admin `users` rows, added by hand with SQL. Further admins are added in the "מנהלים" screen.
 
-Phases 7–8 in `docs/PLAN.md` come next: distribution day and reports, data import. The admin nav has no entries for them yet; add each with its phase.
+Phase 8 in `docs/PLAN.md` comes next: the cutover import from the Google Sheet.
 
 When a phase lands, rewrite the matching part of this file in the same commit, so it never describes code that no longer exists.
 
@@ -171,6 +171,15 @@ All in `src/lib/purchasing.ts`. Quantities are what was supplied (`supplied_quan
 - **Screens**: `/woadmin/purchasing?round=` (admin: per-product breakdown, supplier prices, surplus) and `/duty/[roundId]/supplier` (transporter, `getDutyAccess(id, "transport")`: whole units, amount to pay, stock to bring). Both render `SupplierSheet`, with a `wa.me` message to each supplier.
 - **Host address** (`getRoundHost()`): the host slot's customer address. It's shown only on these signed-in screens, never on the storefront or in emails (spec 4.8, 4.10).
 - The transporter's "שילמתי" button (wallet, phase 5) sits under the sheet on `/duty/[roundId]/supplier`.
+
+## Distribution day and reports (phase 7)
+
+- **The order sheet** (`getRoundSheet()`, `src/lib/distribution.ts`): every order with its lines (supplied quantities when short), the order after shortages, the balance before it, and `balanceLine()` ("לתשלום" or "זכות מעודכנת"), built on `getIntakeRows()`. It feeds all four views in `components/distribution/Sheets.tsx`: labels (3 per A4 row), the pickup list (to pay, "שולם" and "נאסף" tick columns, total to collect), the order summary, and its CSV (`/api/admin/reports/summary-export`).
+- **Admin**: `/woadmin/reports?round=` (nav "דוחות") has the round's money summary (`getRoundMoney()`), links to the sheets (`/woadmin/reports/[labels|pickup|summary]`) and other reports, the secret summary link, the morning message, and the orderers to add to the group.
+- **Host**: `/duty/[roundId]/distribution` (`getDutyAccess(id, "host")`) has the "baskets are ready" message (`hostMessage()`, editable, copy, and open the round's group link), the summary link, the orderers, and the same sheets at `/duty/[roundId]/sheet/[kind]`.
+- **Group summary** `/summary/[token]`: public and read-only, behind `rounds.summary_token`. It shows names, lines and amounts, never phones or the address, and is `noindex`. `roundByToken()` refuses a locked round, so the link dies on lock. `roundHeader()` creates a token for any round that lacks one.
+- **Host address** (`getRoundHost()`): the duty profile's `distribution_address` if set, else the customer's address. It goes out only in the host's own message.
+- **Orderers** (`getOrderers()`): the round's orderers with phones, first-timers (no order in an earlier round) first, and a copy-all-numbers button.
 
 ## Duty roster (phase 6)
 

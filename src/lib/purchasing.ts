@@ -254,11 +254,17 @@ export async function registerPlanSurplus(roundId: number): Promise<number> {
   return queries.length;
 }
 
-/** Who hosts the round and where: shown only on signed-in duty and admin screens (spec 4.10). */
+/**
+ * Who hosts the round and where (the duty profile's distribution address, if
+ * set, else the customer's address): shown only on signed-in duty and admin
+ * screens and in the host's own group message (spec 4.8, 4.10).
+ */
 export async function getRoundHost(roundId: number) {
   const rows = await sql`
-    SELECT c.name, c.phone, c.address, p.name AS partner_name, p.phone AS partner_phone
+    SELECT c.name, c.phone, COALESCE(NULLIF(d.distribution_address, ''), c.address) AS address,
+           p.name AS partner_name, p.phone AS partner_phone
     FROM duty_slots s JOIN customers c ON c.id = s.customer_id
+    LEFT JOIN duty_profiles d ON d.customer_id = c.id
     LEFT JOIN customers p ON p.id = s.partner_customer_id
     WHERE s.round_id = ${roundId} AND s.kind = 'host'`;
   const r = rows[0];

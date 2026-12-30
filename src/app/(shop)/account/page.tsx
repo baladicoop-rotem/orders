@@ -119,7 +119,7 @@ export default async function AccountPage() {
                 <li key={`${d.roundId}:${k}`}>
                   {k === "host" ? "אירוח" : "הובלה"} ב{formatPickupDate(dateKey(d.pickupDate))} ·{" "}
                   {k === "host" ? (
-                    <Link href={`/duty/${d.roundId}/intake`} className="text-basil-700 underline">קליטת תשלומים</Link>
+                    <Link href={`/duty/${d.roundId}/distribution`} className="text-basil-700 underline">יום החלוקה</Link>
                   ) : (
                     <Link href={`/duty/${d.roundId}/supplier`} className="text-basil-700 underline">מה לאסוף מהספק</Link>
                   )}
