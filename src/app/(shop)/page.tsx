@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getSetting } from "@/lib/db";
 import { getCatalog, getOpenRound } from "@/lib/shop";
 import { getAccountCustomerId } from "@/lib/account";
@@ -14,13 +13,10 @@ export default async function HomePage() {
     const closedMessage = (await getSetting("closed_message")) || "ההזמנות סגורות כרגע.";
     return (
       <main className="max-w-2xl mx-auto p-6 mt-16 text-center">
-        <h1 className="font-display text-3xl font-medium mb-6">בלדי בקטמון — הזמנות הקואופ</h1>
-        <div className="bg-wheat-200 border border-wheat-600 rounded-xl p-8 text-lg leading-relaxed whitespace-pre-line">
+        <h1 className="font-display text-3xl font-bold mb-6 text-basil-900">אין כרגע סבב פתוח</h1>
+        <div className="bg-sun-200 border border-sun-600 rounded-xl p-8 text-lg leading-relaxed whitespace-pre-line">
           {closedMessage}
         </div>
-        <Link href="/account" className="inline-block mt-6 text-olive-700 underline">
-          החשבון שלי
-        </Link>
       </main>
     );
   }

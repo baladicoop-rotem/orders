@@ -59,7 +59,7 @@ export default function WalletActions(p: WalletActionsProps) {
   return (
     <div className="space-y-3">
       {msg && (
-        <p className={`rounded-lg px-3 py-2 text-sm ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>
+        <p className={`rounded-lg px-3 py-2 text-sm ${msg.ok ? "bg-teal-50 text-teal-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>
       )}
       {p.canPaySupplier && p.roundId && <PaySupplier {...p} busy={busy} send={send} />}
       {p.payOnly ? null : <>
@@ -123,7 +123,7 @@ function CountForm({ expected, busy, send }: { expected: number; busy: boolean; 
           className={`${inputCls} w-36`}
         />
         {diff !== null && Number.isFinite(diff) && (
-          <span className={`text-sm ${diff === 0 ? "text-green-700" : "text-red-700"}`}>
+          <span className={`text-sm ${diff === 0 ? "text-teal-700" : "text-red-700"}`}>
             {diff === 0 ? "תואם" : `פער: ${formatPrice(diff)}`}
           </span>
         )}

@@ -27,7 +27,7 @@ export default async function RoundPage({ params }: { params: { id: string } }) 
 
   return (
     <main className="max-w-3xl space-y-4">
-      <Link href="/woadmin/rounds" className="text-sm text-green-700 hover:underline">
+      <Link href="/woadmin/rounds" className="text-sm text-teal-700 hover:underline">
         → כל הסבבים
       </Link>
       <div className="flex items-center justify-between flex-wrap gap-2">

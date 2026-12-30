@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 const input =
-  "w-full border border-olive-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-olive-600 bg-white";
+  "w-full border border-basil-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-basil-600 bg-white";
 
 export default function AccountLogin() {
   const router = useRouter();
@@ -48,7 +48,7 @@ export default function AccountLogin() {
 
   if (!sentTo) {
     return (
-      <form onSubmit={requestCode} className="bg-parchment-light rounded-xl border border-olive-200 p-4 space-y-3">
+      <form onSubmit={requestCode} className="bg-paper-light rounded-xl border border-basil-200 p-4 space-y-3">
         <label className="block text-sm">טלפון או אימייל</label>
         <input
           required
@@ -58,10 +58,10 @@ export default function AccountLogin() {
           className={input}
           autoComplete="username"
         />
-        {error && <p className="text-fig-700 text-sm">{error}</p>}
+        {error && <p className="text-tomato-700 text-sm">{error}</p>}
         <button
           disabled={busy}
-          className="w-full bg-olive-700 hover:bg-olive-800 text-parchment-light rounded-lg py-2.5 font-bold disabled:opacity-50"
+          className="w-full bg-basil-700 hover:bg-basil-800 text-paper-light rounded-lg py-2.5 font-bold disabled:opacity-50"
         >
           {busy ? "שולח..." : "שליחת קוד למייל"}
         </button>
@@ -70,7 +70,7 @@ export default function AccountLogin() {
   }
 
   return (
-    <form onSubmit={verify} className="bg-parchment-light rounded-xl border border-olive-200 p-4 space-y-3">
+    <form onSubmit={verify} className="bg-paper-light rounded-xl border border-basil-200 p-4 space-y-3">
       <p className="text-sm">
         שלחנו קוד בן 6 ספרות לכתובת <span dir="ltr">{sentTo}</span>.
       </p>
@@ -85,15 +85,15 @@ export default function AccountLogin() {
         className={`${input} text-center text-2xl tracking-[0.5em]`}
         placeholder="______"
       />
-      {error && <p className="text-fig-700 text-sm">{error}</p>}
+      {error && <p className="text-tomato-700 text-sm">{error}</p>}
       <button
         disabled={busy}
-        className="w-full bg-olive-700 hover:bg-olive-800 text-parchment-light rounded-lg py-2.5 font-bold disabled:opacity-50"
+        className="w-full bg-basil-700 hover:bg-basil-800 text-paper-light rounded-lg py-2.5 font-bold disabled:opacity-50"
       >
         {busy ? "בודק..." : "כניסה"}
       </button>
       <div className="flex justify-between text-sm">
-        <button type="button" onClick={() => requestCode(undefined, true)} className="text-olive-700 underline">
+        <button type="button" onClick={() => requestCode(undefined, true)} className="text-basil-700 underline">
           שליחת קוד חדש
         </button>
         <button
@@ -103,7 +103,7 @@ export default function AccountLogin() {
             setCode("");
             setError("");
           }}
-          className="text-olive-700 underline"
+          className="text-basil-700 underline"
         >
           טלפון או מייל אחר
         </button>

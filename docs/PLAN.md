@@ -94,6 +94,8 @@ Done 2026-12-30. See CLAUDE.md "Purchasing and surplus (phase 4)". The transport
 
 ## Phase 5: wallet (4.12)
 
+Done 2026-12-30. See CLAUDE.md "Wallet (phase 5)". Also: the storefront and admin got Baladi's own look, distinct from Walaja.
+
 - Wallet entries, linked to the customer ledger when a duty member adds money or gets repaid.
 - End-of-distribution count and wallet holder handover.
 - "Need to add X ₪" for the next transporter.

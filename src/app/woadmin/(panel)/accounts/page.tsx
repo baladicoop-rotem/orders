@@ -37,7 +37,7 @@ export default async function AccountsPage() {
         </div>
         <div className="bg-white rounded-xl border border-stone-200 p-3">
           <div className="text-xs text-stone-500">סך זכויות</div>
-          <div className="text-xl font-semibold text-green-700">{formatPrice(Number(t.credit))}</div>
+          <div className="text-xl font-semibold text-teal-700">{formatPrice(Number(t.credit))}</div>
         </div>
         <div className="bg-white rounded-xl border border-stone-200 p-3 flex items-center">
           <Link href="/woadmin/accounts/balances" className={btn}>דוח יתרות ותזכורות חוב</Link>
@@ -60,7 +60,7 @@ export default async function AccountsPage() {
               const x = by.get(r.id);
               return (
                 <tr key={r.id} className="border-t border-stone-100">
-                  <td className="p-2"><Link className="text-green-800 hover:underline" href={`/woadmin/rounds/${r.id}`}>{formatDay(r.pickupDate)}</Link></td>
+                  <td className="p-2"><Link className="text-teal-800 hover:underline" href={`/woadmin/rounds/${r.id}`}>{formatDay(r.pickupDate)}</Link></td>
                   <td className="p-2">{ROUND_STATUS_LABELS[r.status] || r.status}</td>
                   <td className="p-2">{r.orderCount} · {formatPrice(r.ordersTotal)}</td>
                   <td className="p-2">{formatPrice(Number(x?.paid || 0))}</td>

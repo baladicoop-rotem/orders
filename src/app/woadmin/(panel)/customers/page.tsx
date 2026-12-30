@@ -48,7 +48,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: { 
     <main className="space-y-3">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h1 className="text-2xl font-bold">לקוחות</h1>
-        <Link href="/woadmin/customers/new" className="bg-green-700 hover:bg-green-800 text-white rounded-lg px-4 py-1.5 text-sm">
+        <Link href="/woadmin/customers/new" className="bg-teal-700 hover:bg-teal-800 text-white rounded-lg px-4 py-1.5 text-sm">
           + לקוח חדש
         </Link>
       </div>
@@ -82,14 +82,14 @@ export default async function CustomersPage({ searchParams }: { searchParams: { 
               return (
                 <tr key={r.id} className="border-t border-stone-100 hover:bg-stone-50">
                   <td className="p-2">
-                    <Link href={`/woadmin/customers/${r.id}`} className="text-green-800 hover:underline font-medium">{r.name}</Link>
+                    <Link href={`/woadmin/customers/${r.id}`} className="text-teal-800 hover:underline font-medium">{r.name}</Link>
                     {r.is_duty_participant && <span className="mr-1 text-xs text-stone-500">· תורנות</span>}
                     {r.status === "pending" && <span className="mr-1 text-xs text-amber-700">· ממתין</span>}
                     {r.status === "inactive" && <span className="mr-1 text-xs text-stone-400">· לא פעיל</span>}
                   </td>
                   <td className="p-2" dir="ltr">{r.phone}</td>
                   <td className="p-2">{r.email}</td>
-                  <td className={`p-2 ${bal < 0 ? "text-red-700" : bal > 0 ? "text-green-700" : ""}`} dir="ltr">{formatPrice(bal)}</td>
+                  <td className={`p-2 ${bal < 0 ? "text-red-700" : bal > 0 ? "text-teal-700" : ""}`} dir="ltr">{formatPrice(bal)}</td>
                   <td className="p-2">{Number(r.order_count)}</td>
                   <td className="p-2">{r.last_pickup ? formatDay(dateKey(r.last_pickup)) : ""}</td>
                 </tr>

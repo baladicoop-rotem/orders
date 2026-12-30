@@ -161,7 +161,7 @@ export default function OrderEditor({
               <span>
                 {customer.name} <span dir="ltr" className="text-stone-500">{customer.phone}</span>
               </span>
-              <button type="button" onClick={() => setCustomer(null)} className="text-sm text-green-700 underline">
+              <button type="button" onClick={() => setCustomer(null)} className="text-sm text-teal-700 underline">
                 החלפה
               </button>
               {customer.is_duty_participant && <span className="text-xs text-stone-500">משתתף/ת בתורנות</span>}
@@ -322,7 +322,7 @@ export default function OrderEditor({
             מחיקת ההזמנה
           </button>
         )}
-        {msg && <span className="text-green-700 text-sm">{msg}</span>}
+        {msg && <span className="text-teal-700 text-sm">{msg}</span>}
         {error && <span className="text-red-700 text-sm">{error}</span>}
       </div>
     </div>

@@ -30,12 +30,12 @@ export default function LastOrderSummary({ orderNumber }: { orderNumber: string 
 
   if (!summary) return null;
   return (
-    <div className="text-right mt-6 border-t border-olive-200 pt-4">
+    <div className="text-right mt-6 border-t border-basil-200 pt-4">
       <p className="mb-2">
         איסוף ב{formatPickupDate(summary.pickupDate)}
         {summary.pickupHours ? ` (${summary.pickupHours})` : ""}. פרטי ההגעה יפורסמו בקבוצת הווטסאפ של השבוע.
       </p>
-      <ul className="text-sm divide-y divide-olive-50">
+      <ul className="text-sm divide-y divide-basil-50">
         {summary.lines.map((l) => (
           <li key={l.key} className="py-1 flex justify-between gap-2">
             <span>

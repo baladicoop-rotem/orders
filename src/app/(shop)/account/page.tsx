@@ -16,8 +16,8 @@ export const dynamic = "force-dynamic";
 const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v));
 
 function BalanceText({ amount }: { amount: number }) {
-  if (amount > 0) return <span className="text-olive-800">זכות {formatPrice(amount)}</span>;
-  if (amount < 0) return <span className="text-fig-700">חוב {formatPrice(-amount)}</span>;
+  if (amount > 0) return <span className="text-basil-800">זכות {formatPrice(amount)}</span>;
+  if (amount < 0) return <span className="text-tomato-700">חוב {formatPrice(-amount)}</span>;
   return <span>{formatPrice(0)}</span>;
 }
 
@@ -32,7 +32,7 @@ export default async function AccountPage() {
         <p className="text-ink-600 text-center mb-6">יתרה, הזמנות, ועריכת ההזמנה של השבוע.</p>
         <AccountLogin />
         <p className="text-center mt-6">
-          <Link href="/" className="text-olive-700 underline">
+          <Link href="/" className="text-basil-700 underline">
             חזרה לחנות
           </Link>
         </p>
@@ -88,7 +88,7 @@ export default async function AccountPage() {
   return (
     <main className="max-w-2xl mx-auto p-4 pb-16">
       <div className="flex justify-between items-center my-4">
-        <Link href="/" className="text-olive-700 text-sm underline">
+        <Link href="/" className="text-basil-700 text-sm underline">
           לחנות
         </Link>
         <AccountLogoutButton />
@@ -98,7 +98,7 @@ export default async function AccountPage() {
         <p className="text-sm text-ink-600 mb-2">החשבון חדש וממתין לאישור הצוות. אפשר להזמין כרגיל.</p>
       )}
 
-      <section className="bg-parchment-light rounded-xl border border-olive-200 p-4 my-4 text-center">
+      <section className="bg-paper-light rounded-xl border border-basil-200 p-4 my-4 text-center">
         <div className="text-sm text-ink-600">יתרה נוכחית</div>
         <div className="text-3xl font-bold mt-1">
           <BalanceText amount={balance} />
@@ -107,7 +107,7 @@ export default async function AccountPage() {
       </section>
 
       {duty.length > 0 && (
-        <section className="bg-parchment-light rounded-xl border border-olive-200 p-4 my-4">
+        <section className="bg-paper-light rounded-xl border border-basil-200 p-4 my-4">
           <h2 className="font-display text-lg font-medium mb-2">התורנות שלי השבוע</h2>
           <ul className="text-sm space-y-1">
             {duty.flatMap((d) =>
@@ -115,12 +115,12 @@ export default async function AccountPage() {
                 <li key={`${d.roundId}:${k}`}>
                   {k === "host" ? "אירוח" : "הובלה"} ב{formatPickupDate(dateKey(d.pickupDate))} ·{" "}
                   {k === "host" ? (
-                    <Link href={`/duty/${d.roundId}/intake`} className="text-olive-700 underline">קליטת תשלומים</Link>
+                    <Link href={`/duty/${d.roundId}/intake`} className="text-basil-700 underline">קליטת תשלומים</Link>
                   ) : (
-                    <Link href={`/duty/${d.roundId}/supplier`} className="text-olive-700 underline">מה לאסוף מהספק</Link>
+                    <Link href={`/duty/${d.roundId}/supplier`} className="text-basil-700 underline">מה לאסוף מהספק</Link>
                   )}
                   {" · "}
-                  <Link href={`/duty/${d.roundId}/wallet`} className="text-olive-700 underline">הארנק</Link>
+                  <Link href={`/duty/${d.roundId}/wallet`} className="text-basil-700 underline">הארנק</Link>
                 </li>
               )),
             )}
@@ -129,7 +129,7 @@ export default async function AccountPage() {
       )}
 
       {round?.isOrderable && (
-        <section className="bg-parchment-light rounded-xl border-2 border-olive-600 p-4 my-4">
+        <section className="bg-paper-light rounded-xl border-2 border-basil-600 p-4 my-4">
           <h2 className="font-display text-lg font-medium mb-1">ההזמנה לסבב הקרוב</h2>
           <p className="text-sm text-ink-600 mb-3">
             איסוף ב{formatPickupDate(round.pickupDate)} · אפשר לערוך עד {formatCloseTime(round.closesAt)}
@@ -153,7 +153,7 @@ export default async function AccountPage() {
               </div>
             </>
           ) : (
-            <Link href="/" className="inline-block bg-olive-700 text-parchment-light rounded-lg px-4 py-2">
+            <Link href="/" className="inline-block bg-basil-700 text-paper-light rounded-lg px-4 py-2">
               להזמנה לסבב הזה
             </Link>
           )}
@@ -161,13 +161,13 @@ export default async function AccountPage() {
       )}
 
       <section className="my-6">
-        <h2 className="font-display text-lg font-medium border-b-2 border-fig-600 pb-1 mb-3">ההזמנות שלי</h2>
+        <h2 className="font-display text-lg font-medium border-b-2 border-tomato-600 pb-1 mb-3">ההזמנות שלי</h2>
         {!orderRows.length && <p className="text-ink-600 text-sm">עוד אין הזמנות.</p>}
         <ul className="space-y-2">
           {orderRows.map((o) => {
             const items = (typeof o.items === "string" ? JSON.parse(o.items) : o.items) as Item[];
             return (
-              <li key={o.id as number} className="bg-parchment-light rounded-lg border border-olive-200">
+              <li key={o.id as number} className="bg-paper-light rounded-lg border border-basil-200">
                 <details>
                   <summary className="p-3 cursor-pointer flex justify-between gap-2">
                     <span>
@@ -180,7 +180,7 @@ export default async function AccountPage() {
                       <li key={idx}>
                         {i.name} × {i.qty} · {formatPrice(Number(i.price) * i.qty)}
                         {i.supplied != null && i.supplied < i.qty && (
-                          <span className="text-fig-700"> (סופקו {i.supplied})</span>
+                          <span className="text-tomato-700"> (סופקו {i.supplied})</span>
                         )}
                       </li>
                     ))}
@@ -195,7 +195,7 @@ export default async function AccountPage() {
       </section>
 
       <section className="my-6">
-        <h2 className="font-display text-lg font-medium border-b-2 border-fig-600 pb-1 mb-3">תנועות בחשבון</h2>
+        <h2 className="font-display text-lg font-medium border-b-2 border-tomato-600 pb-1 mb-3">תנועות בחשבון</h2>
         {!ledger.length && <p className="text-ink-600 text-sm">עוד אין תנועות.</p>}
         {ledger.length > 0 && (
           <div className="overflow-x-auto">
@@ -210,7 +210,7 @@ export default async function AccountPage() {
               </thead>
               <tbody>
                 {ledger.map((t) => (
-                  <tr key={t.id} className="border-t border-olive-100">
+                  <tr key={t.id} className="border-t border-basil-100">
                     <td className="py-1 whitespace-nowrap">{formatDay(t.date)}</td>
                     <td className="py-1">
                       {t.label}

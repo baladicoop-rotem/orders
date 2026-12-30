@@ -49,13 +49,13 @@ export default async function BalancesPage() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t border-stone-100">
-                <td className="p-2"><Link className="text-green-800 hover:underline" href={`/woadmin/customers/${r.id}`}>{r.name}</Link></td>
+                <td className="p-2"><Link className="text-teal-800 hover:underline" href={`/woadmin/customers/${r.id}`}>{r.name}</Link></td>
                 <td className="p-2" dir="ltr">{r.phone}</td>
-                <td className={`p-2 ${r.balance < 0 ? "text-red-700" : "text-green-700"}`} dir="ltr">{formatPrice(r.balance)}</td>
+                <td className={`p-2 ${r.balance < 0 ? "text-red-700" : "text-teal-700"}`} dir="ltr">{formatPrice(r.balance)}</td>
                 <td className="p-2">{r.lastPickup ? formatDay(r.lastPickup) : ""}</td>
                 <td className="p-2">
                   {debtorIds.has(r.id) && links.get(r.id) && (
-                    <a href={links.get(r.id)} target="_blank" rel="noreferrer" className="text-green-800 underline text-xs">תזכורת בווטסאפ</a>
+                    <a href={links.get(r.id)} target="_blank" rel="noreferrer" className="text-teal-800 underline text-xs">תזכורת בווטסאפ</a>
                   )}
                 </td>
               </tr>

@@ -16,7 +16,7 @@ export default async function IntakePage({ params }: { params: { roundId: string
     <main className="space-y-3 max-w-xl">
       <div className="flex justify-between items-center">
         <h1 className="text-xl font-bold">קליטת תשלומים · {formatDay(round.pickupDate)}</h1>
-        <Link href={`/woadmin/rounds/${id}`} className="text-sm text-green-800 hover:underline">לסבב</Link>
+        <Link href={`/woadmin/rounds/${id}`} className="text-sm text-teal-800 hover:underline">לסבב</Link>
       </div>
       {locked && <p className="bg-stone-100 rounded-lg px-3 py-2 text-sm">הסבב נעול. תיקון נעשה בתנועה ידנית בכרטיס הלקוח.</p>}
       <IntakeScreen rows={rows} saveUrl={`/api/admin/rounds/${id}/intake`} locked={locked} />

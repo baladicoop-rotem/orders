@@ -102,7 +102,7 @@ export default function SettingsForm({ initial }: { initial: Record<string, stri
         <button onClick={save} disabled={busy} className={btnPrimary}>
           שמירה
         </button>
-        {msg && <span className="text-green-700 text-sm">{msg}</span>}
+        {msg && <span className="text-teal-700 text-sm">{msg}</span>}
         {error && <span className="text-red-700 text-sm">{error}</span>}
       </div>
     </main>

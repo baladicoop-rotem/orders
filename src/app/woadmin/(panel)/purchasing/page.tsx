@@ -44,13 +44,13 @@ export default async function PurchasingPage({ searchParams }: { searchParams: {
         <div className={tile}><div className="text-xs text-stone-500">ספק השבוע: מכירות / עלות</div>
           <div className="text-lg font-semibold">{formatPrice(money.weeklySales)} / {formatPrice(money.weeklyCost)}</div></div>
         <div className={tile}><div className="text-xs text-stone-500">פער לקופה (ספק השבוע)</div>
-          <div className={`text-lg font-semibold ${money.weeklyGap < 0 ? "text-red-700" : "text-green-700"}`}>{formatPrice(money.weeklyGap)}</div>
+          <div className={`text-lg font-semibold ${money.weeklyGap < 0 ? "text-red-700" : "text-teal-700"}`}>{formatPrice(money.weeklyGap)}</div>
           <div className="text-xs text-stone-500">מלאי {formatPrice(money.stockSales)} · עודפים {formatPrice(money.surplusSales)}</div></div>
       </section>
 
       <div className="no-print flex items-center gap-2 flex-wrap">
         <RegisterSurplusButton roundId={round.id} count={surplusCount} />
-        <Link href="/woadmin/surplus" className="text-sm text-green-800 underline">לרשימת העודפים</Link>
+        <Link href="/woadmin/surplus" className="text-sm text-teal-800 underline">לרשימת העודפים</Link>
       </div>
 
       <SupplierSheet plans={plans} stock={stock} host={host} pickupDate={round.pickupDate} detailed />

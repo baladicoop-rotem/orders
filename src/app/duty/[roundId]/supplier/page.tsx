@@ -22,7 +22,7 @@ export default async function DutySupplierPage({ params }: { params: { roundId: 
     return (
       <main className="max-w-md mx-auto p-6 mt-12 text-center space-y-3">
         <p>המסך הזה פתוח רק למוביל/ה של השבוע.</p>
-        <Link href="/account" className="text-green-800 underline">כניסה ל&quot;החשבון שלי&quot;</Link>
+        <Link href="/account" className="text-teal-800 underline">כניסה ל&quot;החשבון שלי&quot;</Link>
       </main>
     );
   }
@@ -39,7 +39,7 @@ export default async function DutySupplierPage({ params }: { params: { roundId: 
         <h1 className="text-xl font-bold">איסוף מהספק · {formatPickupDate(round.pickupDate)}</h1>
         <div className="flex gap-2 items-center">
           <PrintButton />
-          <Link href={access.isAdmin ? `/woadmin/purchasing?round=${id}` : "/account"} className="text-sm text-green-800 underline">
+          <Link href={access.isAdmin ? `/woadmin/purchasing?round=${id}` : "/account"} className="text-sm text-teal-800 underline">
             {access.isAdmin ? "חזרה" : "החשבון שלי"}
           </Link>
         </div>
@@ -61,7 +61,7 @@ export default async function DutySupplierPage({ params }: { params: { roundId: 
             expectedBalance={balance}
             payOnly
           />
-          <Link href={`/duty/${id}/wallet`} className="text-sm text-green-800 underline">
+          <Link href={`/duty/${id}/wallet`} className="text-sm text-teal-800 underline">
             לארנק (כמה יש בו, הוספת כסף, קניית מלאי)
           </Link>
         </div>

@@ -35,7 +35,7 @@ export default async function WalletPage({ searchParams }: { searchParams: { rou
     <main className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h1 className="text-2xl font-bold">ארנק</h1>
-        <a href={`/api/admin/wallet/export${roundId ? `?round=${roundId}` : ""}`} className="text-sm text-green-800 underline">
+        <a href={`/api/admin/wallet/export${roundId ? `?round=${roundId}` : ""}`} className="text-sm text-teal-800 underline">
           ייצוא CSV
         </a>
       </div>
@@ -47,7 +47,7 @@ export default async function WalletPage({ searchParams }: { searchParams: { rou
       )}
       <div className="flex items-center gap-3 flex-wrap">
         <RoundSelect rounds={rounds} value={roundId} basePath="/woadmin/wallet" />
-        <Link href={all ? "/woadmin/wallet" : "/woadmin/wallet?round=all"} className="text-sm text-green-800 underline">
+        <Link href={all ? "/woadmin/wallet" : "/woadmin/wallet?round=all"} className="text-sm text-teal-800 underline">
           {all ? "סבב אחד" : "כל ההיסטוריה"}
         </Link>
       </div>

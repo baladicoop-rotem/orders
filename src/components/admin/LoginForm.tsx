@@ -49,7 +49,7 @@ export default function LoginForm({ error: errorParam, email: emailParam, google
           <>
             <button
               onClick={() => signIn("google", { callbackUrl: "/woadmin" })}
-              className="w-full bg-green-700 hover:bg-green-800 text-white rounded-lg py-2.5 font-bold"
+              className="w-full bg-teal-700 hover:bg-teal-800 text-white rounded-lg py-2.5 font-bold"
             >
               כניסה עם Google
             </button>
@@ -89,7 +89,7 @@ export default function LoginForm({ error: errorParam, email: emailParam, google
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               className={`${input} text-center text-xl tracking-[0.4em]`}
             />
-            <button className="w-full bg-green-700 hover:bg-green-800 text-white rounded-lg py-2 font-bold">כניסה</button>
+            <button className="w-full bg-teal-700 hover:bg-teal-800 text-white rounded-lg py-2 font-bold">כניסה</button>
           </form>
         )}
         {error && <p className="text-red-700 text-sm">{error}</p>}

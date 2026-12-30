@@ -60,14 +60,14 @@ export default async function CustomerPage({ params }: { params: { id: string } 
     <main className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h1 className="text-2xl font-bold">{c.name}</h1>
-        <Link href="/woadmin/customers" className="text-sm text-green-800 hover:underline">← כל הלקוחות</Link>
+        <Link href="/woadmin/customers" className="text-sm text-teal-800 hover:underline">← כל הלקוחות</Link>
       </div>
       {c.merged_into_id && (
         <p className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-sm">
           הלקוח אוחד לתוך <Link className="underline" href={`/woadmin/customers/${c.merged_into_id}`}>{c.merged_into_name}</Link>.
         </p>
       )}
-      <div className={`rounded-xl px-4 py-3 text-lg font-semibold ${balance < 0 ? "bg-red-50 text-red-800" : balance > 0 ? "bg-green-50 text-green-800" : "bg-stone-100"}`}>
+      <div className={`rounded-xl px-4 py-3 text-lg font-semibold ${balance < 0 ? "bg-red-50 text-red-800" : balance > 0 ? "bg-teal-50 text-teal-800" : "bg-stone-100"}`}>
         {balance < 0 ? `חוב: ${formatPrice(-balance)}` : balance > 0 ? `זכות: ${formatPrice(balance)}` : "יתרה מאופסת"}
         {walletOwed > 0 && (
           <span className="block text-sm font-normal">
@@ -111,7 +111,7 @@ export default async function CustomerPage({ params }: { params: { id: string } 
                 <td className="p-2">{whenOf(t.pickup_date, t.created_at)}</td>
                 <td className="p-2">{TRANSACTION_LABELS[t.type] || t.type}{t.into_wallet ? " (לארנק)" : ""}</td>
                 <td className="p-2">
-                  {t.order_id && <Link className="text-green-800 hover:underline" href={`/woadmin/orders/${t.order_id}`}>הזמנה {t.order_number}</Link>}
+                  {t.order_id && <Link className="text-teal-800 hover:underline" href={`/woadmin/orders/${t.order_id}`}>הזמנה {t.order_number}</Link>}
                   {t.order_id && t.note ? " · " : ""}{t.note}
                 </td>
                 <td className="p-2" dir="ltr">{formatPrice(Number(t.amount))}</td>
@@ -130,7 +130,7 @@ export default async function CustomerPage({ params }: { params: { id: string } 
           <ul className="text-sm space-y-1">
             {orders.map((o) => (
               <li key={o.id}>
-                <Link className="text-green-800 hover:underline" href={`/woadmin/orders/${o.id}`}>#{o.order_number}</Link>{" "}
+                <Link className="text-teal-800 hover:underline" href={`/woadmin/orders/${o.id}`}>#{o.order_number}</Link>{" "}
                 {day(o.pickup_date)} · {formatPrice(Number(o.total_amount))}
               </li>
             ))}

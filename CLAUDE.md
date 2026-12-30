@@ -169,15 +169,24 @@ All in `src/lib/purchasing.ts`. Quantities are what was supplied (`supplied_quan
   - Remaining is always computed: quantity − sold − donated.
 - **Screens**: `/woadmin/purchasing?round=` (admin: per-product breakdown, supplier prices, surplus) and `/duty/[roundId]/supplier` (transporter, `getDutyAccess(id, "transport")`: whole units, amount to pay, stock to bring). Both render `SupplierSheet`, with a `wa.me` message to each supplier.
 - **Host address** (`getRoundHost()`): the host slot's customer address. It's shown only on these signed-in screens, never on the storefront or in emails (spec 4.8, 4.10).
-- **Not yet:** the transporter's "שילמתי" button records the payment in the wallet, so it comes with phase 5.
+- The transporter's "שילמתי" button (wallet, phase 5) sits under the sheet on `/duty/[roundId]/supplier`.
+
+## Wallet (phase 5)
+
+- **Balance** (`walletBalance()`, `src/lib/wallet.ts`) = `SUM(wallet_entries.amount)` + intake cash (`customer_transactions` `payment` rows with `into_wallet`). Intake cash is never copied into `wallet_entries`, so editing an intake moves the wallet with no second write. The history shows it as one "מזומן מלקוחות" row per round.
+- **Entries** are entered as positive amounts; the sign comes from the type. `deposit` (a duty member's own money) and `repayment` also write a linked `wallet_deposit`/`wallet_repayment` ledger row in one CTE statement, so unrepaid money is credit on their account. Deleting an entry (admin only) deletes the linked row. A repayment can't exceed what that person has outstanding or what's in the wallet. Nothing touches a locked round; admins record such entries with no round.
+- **Count** (`recordCount()`): the counted cash minus the expected balance becomes one `count_adjustment` entry, recorded even when it's 0 so the count is visible. A non-zero gap needs a note.
+- **Holder**: the latest `wallet_handovers` row. Duty members press "קיבלתי את הארנק"; admins record any handover.
+- **Next transporter** (`nextTransportOutlook()`): the next unlocked round's expected supplier payment (this round's plan, or the previous round's while orders are still open, whichever is higher), minus what's already paid, against the balance → "צריך להוסיף X ₪". Shown on the wallet screens and as a dashboard warning.
+- **Screens**: `/woadmin/wallet?round=<id|all>` (all actions, history, CSV at `/api/admin/wallet/export`) and `/duty/[roundId]/wallet` (`POST /api/duty/rounds/[id]/wallet`): the transporter pays the supplier, the host counts, both may record stock purchases, their own deposits (always credited to themselves) and repayments. Expenses and the opening balance are admin only.
 
 ## Architecture still in use from Walaja
 
 - **Routing.** `src/app/(shop)/` is the public storefront. Its route group exists so `(shop)/layout.tsx` can give it its own look:
-  - Tailwind tokens `parchment`/`olive`/`fig`/`ink`/`wheat`;
-  - Frank Ruhl Libre + Heebo with the `hebrew` subset.
+  - Tailwind tokens `paper`/`basil` (deep teal)/`tomato`/`ink`/`sun` in `tailwind.config.ts`;
+  - Rubik with the `hebrew` subset, and a teal brand bar with the tomato mark (`BrandMark.tsx`, also `src/app/icon.svg`).
 
-  The admin panel deliberately keeps stock `green-700`/`stone-*` and the system font. Don't mix the two.
+  This look is deliberately unlike Walaja's (parchment, olive, serif, round stamp) so the two apps can't be confused. The admin panel uses stock Tailwind `teal-*`/`stone-*` and the system font, with a `teal-900` header. Don't mix the storefront tokens into the admin.
 - **Admin panel.** It lives at `/woadmin/*` and `/api/admin/*`, mounted at `/woadmin` (not `/admin`) on purpose; keep that naming.
 - **Admin auth.** Gated by `src/middleware.ts`, which reads the NextAuth v4 JWT with `getToken()`. It requires `token.isAdmin` on every `/woadmin/*` page except `/woadmin/login`, and on every `/api/admin/*` route. APIs get a 401; pages redirect to the login page.
   - There are no partial roles: every `users` row is an admin.

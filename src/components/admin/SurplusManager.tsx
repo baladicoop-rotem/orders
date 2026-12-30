@@ -72,7 +72,7 @@ export default function SurplusManager({ rows, products, rounds }: { rows: Surpl
                 </td>
                 <td className="p-2 whitespace-nowrap space-x-2 space-x-reverse">
                   {r.remaining > 0 && (
-                    <button className="text-xs text-green-800 underline" disabled={busy}
+                    <button className="text-xs text-teal-800 underline" disabled={busy}
                       onClick={() => confirm(`לסמן ${r.remaining} כנתרם?`) && patch(r.id, { donate: r.remaining })}>
                       נתרם
                     </button>

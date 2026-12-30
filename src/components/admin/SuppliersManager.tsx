@@ -288,7 +288,7 @@ export default function SuppliersManager({
                 <span className="font-bold">{s.name}</span>
                 {s.alt_name && <span className="text-stone-500"> ({s.alt_name})</span>}
                 {s.is_weekly && (
-                  <span className="mr-2 text-xs bg-green-100 text-green-800 rounded-full px-2 py-0.5">
+                  <span className="mr-2 text-xs bg-teal-100 text-teal-800 rounded-full px-2 py-0.5">
                     ספק שבועי · סגירה ב{WEEKDAYS_HE[s.default_close_dow ?? 0]} {s.default_close_time}
                   </span>
                 )}

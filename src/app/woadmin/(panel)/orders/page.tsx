@@ -37,7 +37,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: { rou
             <>
               <Link
                 href={`/woadmin/orders/new?round=${roundId}`}
-                className="bg-green-700 hover:bg-green-800 text-white rounded-lg px-4 py-1.5 text-sm"
+                className="bg-teal-700 hover:bg-teal-800 text-white rounded-lg px-4 py-1.5 text-sm"
               >
                 + הזמנה ידנית
               </Link>
@@ -94,7 +94,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: { rou
             {orders.map((o) => (
               <tr key={o.id as number} className="border-b last:border-0 hover:bg-stone-50">
                 <td className="p-2">
-                  <Link href={`/woadmin/orders/${o.id}`} className="text-green-700 hover:underline">
+                  <Link href={`/woadmin/orders/${o.id}`} className="text-teal-700 hover:underline">
                     {o.order_number as number}
                   </Link>
                 </td>

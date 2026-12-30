@@ -22,7 +22,7 @@ export default async function SurplusPage({ searchParams }: { searchParams: { al
         <h1 className="text-2xl font-bold">עודפים</h1>
         <div className="flex gap-2 items-center">
           <CopyButton text={message} label="העתקת הודעה לקבוצה" />
-          <Link href={all ? "/woadmin/surplus" : "/woadmin/surplus?all=1"} className="text-sm text-green-800 underline">
+          <Link href={all ? "/woadmin/surplus" : "/woadmin/surplus?all=1"} className="text-sm text-teal-800 underline">
             {all ? "רק עודפים שנותרו" : "כולל עודפים שנגמרו"}
           </Link>
         </div>

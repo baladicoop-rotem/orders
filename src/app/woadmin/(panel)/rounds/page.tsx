@@ -11,7 +11,7 @@ export default async function RoundsPage() {
     <main>
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-2xl font-bold">סבבים</h1>
-        <Link href="/woadmin/rounds/new" className="bg-green-700 hover:bg-green-800 text-white rounded-lg px-4 py-1.5 text-sm">
+        <Link href="/woadmin/rounds/new" className="bg-teal-700 hover:bg-teal-800 text-white rounded-lg px-4 py-1.5 text-sm">
           + סבב חדש
         </Link>
       </div>
@@ -30,7 +30,7 @@ export default async function RoundsPage() {
           {rounds.map((r) => (
             <tr key={r.id} className="border-b last:border-0 hover:bg-stone-50">
               <td className="p-2">
-                <Link href={`/woadmin/rounds/${r.id}`} className="text-green-700 hover:underline">
+                <Link href={`/woadmin/rounds/${r.id}`} className="text-teal-700 hover:underline">
                   {formatPickupDate(r.pickupDate)} {r.pickupDate.slice(0, 4)}
                 </Link>
               </td>

@@ -39,7 +39,7 @@ export default function WalletHistory({ rows, canDelete }: { rows: WalletHistory
               <td className="p-2 whitespace-nowrap">{formatDay(r.createdAt)}</td>
               <td className="p-2 whitespace-nowrap">{r.pickupDate ? formatDay(r.pickupDate) : "—"}</td>
               <td className="p-2">{WALLET_ENTRY_LABELS[r.type]}</td>
-              <td className={`p-2 whitespace-nowrap font-medium ${r.amount < 0 ? "text-red-700" : "text-green-700"}`} dir="ltr">
+              <td className={`p-2 whitespace-nowrap font-medium ${r.amount < 0 ? "text-red-700" : "text-teal-700"}`} dir="ltr">
                 {r.amount > 0 ? "+" : ""}
                 {formatPrice(r.amount)}
               </td>

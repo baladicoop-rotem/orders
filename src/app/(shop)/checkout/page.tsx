@@ -11,7 +11,7 @@ export default async function CheckoutPage() {
     return (
       <main className="max-w-2xl mx-auto p-6 mt-16 text-center">
         <p className="text-lg">ההזמנות סגורות כרגע.</p>
-        <Link href="/" className="text-olive-700 underline">
+        <Link href="/" className="text-basil-700 underline">
           חזרה לדף הראשי
         </Link>
       </main>

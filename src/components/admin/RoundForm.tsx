@@ -162,7 +162,7 @@ export default function RoundForm({
           <button type="button" onClick={save} className={btnPrimary}>
             {roundId ? "שמירה" : "יצירת הסבב"}
           </button>
-          {msg && <span className="text-green-700 text-sm">{msg}</span>}
+          {msg && <span className="text-teal-700 text-sm">{msg}</span>}
           {error && <span className="text-red-700 text-sm">{error}</span>}
         </div>
       )}

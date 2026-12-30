@@ -25,7 +25,7 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
 
   return (
     <main className="max-w-4xl space-y-4">
-      <Link href={`/woadmin/orders?round=${o.round_id}`} className="text-sm text-green-700 hover:underline">
+      <Link href={`/woadmin/orders?round=${o.round_id}`} className="text-sm text-teal-700 hover:underline">
         → הזמנות הסבב
       </Link>
       <div className="flex items-center justify-between flex-wrap gap-2">
@@ -40,7 +40,7 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
       </div>
       <section className="bg-white rounded-xl border border-stone-200 p-4 text-sm grid sm:grid-cols-3 gap-2">
         <div>
-          <Link href={`/woadmin/customers/${o.customer_id}`} className="font-bold text-green-700 hover:underline">
+          <Link href={`/woadmin/customers/${o.customer_id}`} className="font-bold text-teal-700 hover:underline">
             {o.current_name}
           </Link>
           {o.customer_status === "pending" && <span className="text-xs text-amber-700"> (חדש, ממתין לאישור)</span>}

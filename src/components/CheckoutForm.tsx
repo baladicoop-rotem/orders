@@ -29,8 +29,8 @@ type Quote = {
 };
 
 const input =
-  "w-full border border-olive-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-olive-600 bg-white";
-const card = "bg-parchment-light rounded-xl border border-olive-200 p-4";
+  "w-full border border-basil-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-basil-600 bg-white";
+const card = "bg-paper-light rounded-xl border border-basil-200 p-4";
 
 export default function CheckoutForm({ pickupDate, pickupHours }: { pickupDate: string; pickupHours: string }) {
   const { items, edit, setQty, clear, remove, loaded } = useCart();
@@ -109,7 +109,7 @@ export default function CheckoutForm({ pickupDate, pickupHours }: { pickupDate: 
       <div className="text-center mt-10 space-y-3">
         <p>הסל ריק.</p>
         {edit && <p className="text-sm text-ink-600">כדי לבטל את ההזמנה כולה, אפשר להיכנס לחשבון שלי.</p>}
-        <Link href="/" className="text-olive-700 underline">
+        <Link href="/" className="text-basil-700 underline">
           חזרה לרשימת המוצרים
         </Link>
       </div>
@@ -184,7 +184,7 @@ export default function CheckoutForm({ pickupDate, pickupHours }: { pickupDate: 
   return (
     <form onSubmit={(e) => submit(e)} className="space-y-6">
       {edit && (
-        <p className="bg-olive-50 border-2 border-olive-600 rounded-xl p-3">
+        <p className="bg-basil-50 border-2 border-basil-600 rounded-xl p-3">
           עדכון הזמנה מס&apos; <b>{edit.orderNumber}</b>. ההזמנה תוחלף בפריטים שלמטה.
         </p>
       )}
@@ -192,9 +192,9 @@ export default function CheckoutForm({ pickupDate, pickupHours }: { pickupDate: 
       <section className={card}>
         <h2 className="font-display font-medium text-lg mb-3">סיכום הזמנה</h2>
         {removedNote && (
-          <p className="text-sm bg-wheat-200 rounded-lg p-2 mb-2">מוצרים שכבר אינם זמינים הוסרו מהסל.</p>
+          <p className="text-sm bg-sun-200 rounded-lg p-2 mb-2">מוצרים שכבר אינם זמינים הוסרו מהסל.</p>
         )}
-        <ul className="divide-y divide-olive-50">
+        <ul className="divide-y divide-basil-50">
           {(quote?.lines ?? []).map((l) => {
             const item = items.find((i) => i.key === l.key);
             return (
@@ -211,7 +211,7 @@ export default function CheckoutForm({ pickupDate, pickupHours }: { pickupDate: 
                   <button
                     type="button"
                     onClick={() => setQty(item, 0)}
-                    className="text-fig-600 text-sm hover:underline"
+                    className="text-tomato-600 text-sm hover:underline"
                   >
                     הסרה
                   </button>
@@ -223,7 +223,7 @@ export default function CheckoutForm({ pickupDate, pickupHours }: { pickupDate: 
           })}
         </ul>
         {quote && (
-          <div className="border-t border-olive-200 mt-2 pt-2 space-y-1">
+          <div className="border-t border-basil-200 mt-2 pt-2 space-y-1">
             {quote.surcharge > 0 && (
               <>
                 <div className="flex justify-between text-sm">
@@ -238,7 +238,7 @@ export default function CheckoutForm({ pickupDate, pickupHours }: { pickupDate: 
             )}
             <div className="flex justify-between font-bold">
               <span>סכום ההזמנה</span>
-              <span className="text-olive-800">{formatPrice(quote.total)}</span>
+              <span className="text-basil-800">{formatPrice(quote.total)}</span>
             </div>
             {quote.balance ? (
               <>
@@ -254,7 +254,7 @@ export default function CheckoutForm({ pickupDate, pickupHours }: { pickupDate: 
                 </div>
                 <div className="flex justify-between font-bold">
                   <span>{quote.balance.after.label}</span>
-                  <span className="text-olive-800">{formatPrice(quote.balance.after.amount)}</span>
+                  <span className="text-basil-800">{formatPrice(quote.balance.after.amount)}</span>
                 </div>
               </>
             ) : (
@@ -269,8 +269,8 @@ export default function CheckoutForm({ pickupDate, pickupHours }: { pickupDate: 
             <p className="text-sm text-ink-600">התשלום במזומן, בזמן האיסוף.</p>
           </div>
         )}
-        {quoteError && <p className="text-fig-700 text-sm mt-2">{quoteError}</p>}
-        <Link href="/" className="inline-block mt-3 text-olive-700 text-sm underline">
+        {quoteError && <p className="text-tomato-700 text-sm mt-2">{quoteError}</p>}
+        <Link href="/" className="inline-block mt-3 text-basil-700 text-sm underline">
           חזרה לחנות לשינוי הסל
         </Link>
       </section>
@@ -317,7 +317,7 @@ export default function CheckoutForm({ pickupDate, pickupHours }: { pickupDate: 
                     type="button"
                     onClick={() => setPhoneForQuote(phone)}
                     disabled={phone.replace(/\D/g, "").length < 9}
-                    className="bg-olive-700 text-parchment-light rounded-lg px-4 disabled:opacity-40"
+                    className="bg-basil-700 text-paper-light rounded-lg px-4 disabled:opacity-40"
                   >
                     המשך
                   </button>
@@ -325,7 +325,7 @@ export default function CheckoutForm({ pickupDate, pickupHours }: { pickupDate: 
               </div>
             </div>
             {phoneForQuote && who === "known" && (
-              <p className="text-olive-800">✓ מצאנו אותך. מייל האישור יישלח לכתובת הרשומה אצלנו.</p>
+              <p className="text-basil-800">✓ מצאנו אותך. מייל האישור יישלח לכתובת הרשומה אצלנו.</p>
             )}
             {phoneForQuote && who === "new" && (
               <div className="space-y-3">
@@ -367,14 +367,14 @@ export default function CheckoutForm({ pickupDate, pickupHours }: { pickupDate: 
           </>
         )}
         {quote?.hasExistingOrder && !edit && (
-          <div className="bg-wheat-200 border border-wheat-600 rounded-lg p-3 space-y-2">
+          <div className="bg-sun-200 border border-sun-600 rounded-lg p-3 space-y-2">
             {signedIn ? (
               <>
                 <p>כבר יש לך הזמנה בסבב הזה (מס&apos; {quote.existingOrderNumber}).</p>
                 <button
                   type="button"
                   onClick={addToExistingOrder}
-                  className="bg-olive-700 text-parchment-light rounded-lg px-4 py-2"
+                  className="bg-basil-700 text-paper-light rounded-lg px-4 py-2"
                 >
                   הוספת הפריטים להזמנה הקיימת
                 </button>
@@ -407,7 +407,7 @@ export default function CheckoutForm({ pickupDate, pickupHours }: { pickupDate: 
       </section>
 
       {needsCode && (
-        <section className="bg-parchment-light rounded-xl border-2 border-olive-600 p-4 space-y-3">
+        <section className="bg-paper-light rounded-xl border-2 border-basil-600 p-4 space-y-3">
           <h2 className="font-display font-medium text-lg">אימות כתובת המייל</h2>
           <p className="text-sm text-ink-600">
             שלחנו קוד בן 6 ספרות לכתובת <span dir="ltr">{email}</span>. יש להזין אותו כדי להשלים את ההזמנה.
@@ -427,24 +427,24 @@ export default function CheckoutForm({ pickupDate, pickupHours }: { pickupDate: 
             type="button"
             disabled={submitting}
             onClick={() => submit(undefined, { resend: true })}
-            className="text-olive-700 text-sm underline disabled:opacity-50"
+            className="text-basil-700 text-sm underline disabled:opacity-50"
           >
             לא הגיע? שליחת קוד חדש
           </button>
         </section>
       )}
 
-      {error && <p className="bg-fig-100 border border-fig-400 text-fig-700 rounded-lg p-3">{error}</p>}
+      {error && <p className="bg-tomato-100 border border-tomato-400 text-tomato-700 rounded-lg p-3">{error}</p>}
 
       <div className="flex gap-3">
         <button
           type="submit"
           disabled={submitting || !canSubmit}
-          className="flex-1 bg-olive-700 hover:bg-olive-800 text-parchment-light rounded-lg py-3 font-bold text-lg disabled:opacity-50"
+          className="flex-1 bg-basil-700 hover:bg-basil-800 text-paper-light rounded-lg py-3 font-bold text-lg disabled:opacity-50"
         >
           {submitting ? "שולח..." : needsCode ? "אישור הקוד ושליחת ההזמנה" : edit ? "עדכון ההזמנה" : "שליחת ההזמנה"}
         </button>
-        <Link href="/" className="border border-olive-200 rounded-lg py-3 px-5 hover:bg-olive-50 flex items-center">
+        <Link href="/" className="border border-basil-200 rounded-lg py-3 px-5 hover:bg-basil-50 flex items-center">
           חזרה
         </Link>
       </div>

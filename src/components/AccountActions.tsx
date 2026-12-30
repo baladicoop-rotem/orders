@@ -30,11 +30,11 @@ export function EditOrderButton() {
       <button
         onClick={edit}
         disabled={busy}
-        className="bg-olive-700 hover:bg-olive-800 text-parchment-light rounded-lg px-4 py-2 disabled:opacity-50"
+        className="bg-basil-700 hover:bg-basil-800 text-paper-light rounded-lg px-4 py-2 disabled:opacity-50"
       >
         עריכת ההזמנה
       </button>
-      {error && <p className="text-fig-700 text-sm w-full">{error}</p>}
+      {error && <p className="text-tomato-700 text-sm w-full">{error}</p>}
     </>
   );
 }
@@ -64,11 +64,11 @@ export function CancelOrderButton({ orderNumber }: { orderNumber: number }) {
       <button
         onClick={cancel}
         disabled={busy}
-        className="border border-fig-400 text-fig-700 rounded-lg px-4 py-2 hover:bg-fig-100 disabled:opacity-50"
+        className="border border-tomato-400 text-tomato-700 rounded-lg px-4 py-2 hover:bg-tomato-100 disabled:opacity-50"
       >
         ביטול ההזמנה
       </button>
-      {error && <p className="text-fig-700 text-sm w-full">{error}</p>}
+      {error && <p className="text-tomato-700 text-sm w-full">{error}</p>}
     </>
   );
 }
@@ -82,7 +82,7 @@ export function AccountLogoutButton() {
         writeCart([], null);
         router.refresh();
       }}
-      className="text-olive-700 text-sm underline"
+      className="text-basil-700 text-sm underline"
     >
       יציאה
     </button>

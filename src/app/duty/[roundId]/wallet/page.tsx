@@ -30,7 +30,7 @@ export default async function DutyWalletPage({ params }: { params: { roundId: st
     return (
       <main className="max-w-md mx-auto p-6 mt-12 text-center space-y-3">
         <p>המסך הזה פתוח רק לתורני השבוע.</p>
-        <Link href="/account" className="text-green-800 underline">כניסה ל&quot;החשבון שלי&quot;</Link>
+        <Link href="/account" className="text-teal-800 underline">כניסה ל&quot;החשבון שלי&quot;</Link>
       </main>
     );
   }
@@ -47,7 +47,7 @@ export default async function DutyWalletPage({ params }: { params: { roundId: st
     <main className="max-w-xl mx-auto p-3 space-y-3">
       <div className="flex justify-between items-center">
         <h1 className="text-xl font-bold">הארנק · {formatPickupDate(round.pickupDate)}</h1>
-        <Link href={access.isAdmin ? `/woadmin/wallet?round=${id}` : "/account"} className="text-sm text-green-800 underline">
+        <Link href={access.isAdmin ? `/woadmin/wallet?round=${id}` : "/account"} className="text-sm text-teal-800 underline">
           {access.isAdmin ? "חזרה" : "החשבון שלי"}
         </Link>
       </div>

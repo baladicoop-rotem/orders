@@ -378,7 +378,7 @@ export default function ProductsManager({
                   <input type="checkbox" checked={p.is_available} onChange={() => toggle(p)} />
                 </td>
                 <td className="p-2">
-                  <button onClick={() => setEditing(p.id)} className="text-green-700 hover:underline">
+                  <button onClick={() => setEditing(p.id)} className="text-teal-700 hover:underline">
                     עריכה
                   </button>
                 </td>

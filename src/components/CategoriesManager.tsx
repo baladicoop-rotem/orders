@@ -118,7 +118,7 @@ function CategoryForm({ initial, onDone }: { initial?: Category; onDone: () => v
         <button
           onClick={save}
           disabled={busy}
-          className="bg-green-700 text-white rounded-lg px-4 py-1.5 text-sm disabled:opacity-50"
+          className="bg-teal-700 text-white rounded-lg px-4 py-1.5 text-sm disabled:opacity-50"
         >
           {busy ? "שומר..." : "שמירה"}
         </button>
@@ -157,7 +157,7 @@ export default function CategoriesManager({ categories }: { categories: Category
         <h1 className="text-2xl font-bold">קטגוריות</h1>
         <button
           onClick={() => { setAdding(true); setEditing(null); }}
-          className="bg-green-700 text-white rounded-lg px-4 py-1.5 text-sm"
+          className="bg-teal-700 text-white rounded-lg px-4 py-1.5 text-sm"
         >
           + קטגוריה חדשה
         </button>
@@ -196,14 +196,14 @@ export default function CategoriesManager({ categories }: { categories: Category
               <button
                 onClick={() => toggleActive(c)}
                 className={`rounded-full px-2 py-0.5 text-xs ${
-                  c.is_active ? "bg-green-100 text-green-800" : "bg-stone-200 text-stone-500"
+                  c.is_active ? "bg-teal-100 text-teal-800" : "bg-stone-200 text-stone-500"
                 }`}
               >
                 {c.is_active ? "פעילה" : "לא פעילה"}
               </button>
               <button
                 onClick={() => { setEditing(c.id); setAdding(false); }}
-                className="text-green-700 hover:underline"
+                className="text-teal-700 hover:underline"
               >
                 עריכה
               </button>

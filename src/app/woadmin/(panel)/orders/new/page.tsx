@@ -16,7 +16,7 @@ export default async function NewOrderPage({ searchParams }: { searchParams: { r
   const catalog = await editorCatalog(0);
   return (
     <main className="max-w-4xl space-y-4">
-      <Link href={`/woadmin/orders?round=${roundId}`} className="text-sm text-green-700 hover:underline">
+      <Link href={`/woadmin/orders?round=${roundId}`} className="text-sm text-teal-700 hover:underline">
         → הזמנות הסבב
       </Link>
       <h1 className="text-2xl font-bold">הזמנה ידנית · {formatPickupDate(dateKey(r.pickup_date))}</h1>

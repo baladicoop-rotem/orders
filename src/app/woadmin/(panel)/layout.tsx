@@ -1,6 +1,7 @@
 import Link from "next/link";
 import LogoutButton from "@/components/LogoutButton";
 import AdminNavDropdown from "@/components/AdminNavDropdown";
+import BrandMark from "@/components/BrandMark";
 
 // Admin-only (src/middleware.ts). Menu per spec 4: the duty roster and
 // reports join in phases 6-7.
@@ -26,9 +27,12 @@ const SETTINGS_NAV = [
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen">
-      <header className="bg-green-800 text-white no-print">
+      <header className="bg-teal-900 text-white no-print border-b-4 border-orange-500">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between flex-wrap gap-2">
-          <span className="font-bold">ניהול — בלדי בקטמון</span>
+          <Link href="/woadmin" className="flex items-center gap-2 font-bold">
+            <BrandMark className="w-7 h-7" />
+            ניהול — בלדי בקטמון
+          </Link>
           <nav className="flex gap-4 items-center text-sm flex-wrap">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className="hover:underline">

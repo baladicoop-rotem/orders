@@ -58,7 +58,7 @@ export default function IntakeScreen({ rows, saveUrl, locked }: { rows: IntakeRo
               <div><div className="text-xs text-stone-500">הזמנה</div>{formatPrice(r.orderNet)}</div>
               <div>
                 <div className="text-xs text-stone-500">יתרה קודמת</div>
-                <span className={r.prevBalance < 0 ? "text-red-700" : r.prevBalance > 0 ? "text-green-700" : ""} dir="ltr">{formatPrice(r.prevBalance)}</span>
+                <span className={r.prevBalance < 0 ? "text-red-700" : r.prevBalance > 0 ? "text-teal-700" : ""} dir="ltr">{formatPrice(r.prevBalance)}</span>
               </div>
               <div><div className="text-xs text-stone-500">לתשלום</div><b>{formatPrice(r.due)}</b></div>
             </div>
@@ -75,11 +75,11 @@ export default function IntakeScreen({ rows, saveUrl, locked }: { rows: IntakeRo
               </label>
               <div className="text-sm">
                 <div className="text-xs text-stone-500">יתרה חדשה</div>
-                <span className={after < 0 ? "text-red-700 font-semibold" : after > 0 ? "text-green-700" : ""} dir="ltr">{formatPrice(after)}</span>
+                <span className={after < 0 ? "text-red-700 font-semibold" : after > 0 ? "text-teal-700" : ""} dir="ltr">{formatPrice(after)}</span>
               </div>
             </div>
             {!locked && !v.paid && r.due > 0 && (
-              <button className="text-xs text-green-800 underline" onClick={() => setVals((p) => ({ ...p, [r.orderId]: { ...v, paid: String(r.due) } }))}>
+              <button className="text-xs text-teal-800 underline" onClick={() => setVals((p) => ({ ...p, [r.orderId]: { ...v, paid: String(r.due) } }))}>
                 שילם/ה {formatPrice(r.due)} בדיוק
               </button>
             )}

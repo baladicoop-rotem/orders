@@ -15,7 +15,7 @@ function QtyControl({ qty, maxQty, onChange }: { qty: number; maxQty: number | n
     return (
       <button
         onClick={() => onChange(1)}
-        className="bg-olive-700 hover:bg-olive-800 text-parchment-light rounded-lg px-4 py-1.5 text-sm font-medium"
+        className="bg-basil-700 hover:bg-basil-800 text-paper-light rounded-lg px-4 py-1.5 text-sm font-medium"
       >
         הוספה
       </button>
@@ -25,7 +25,7 @@ function QtyControl({ qty, maxQty, onChange }: { qty: number; maxQty: number | n
     <div className="flex items-center gap-2">
       <button
         onClick={() => onChange(qty - 1)}
-        className="w-8 h-8 rounded-full border border-olive-200 text-lg leading-none hover:bg-olive-50"
+        className="w-8 h-8 rounded-full border border-basil-200 text-lg leading-none hover:bg-basil-50"
         aria-label="הפחתה"
       >
         −
@@ -34,7 +34,7 @@ function QtyControl({ qty, maxQty, onChange }: { qty: number; maxQty: number | n
       <button
         onClick={() => onChange(qty + 1)}
         disabled={maxQty != null && qty >= maxQty}
-        className="w-8 h-8 rounded-full border border-olive-200 text-lg leading-none hover:bg-olive-50 disabled:opacity-30"
+        className="w-8 h-8 rounded-full border border-basil-200 text-lg leading-none hover:bg-basil-50 disabled:opacity-30"
         aria-label="הוספה"
       >
         +
@@ -45,19 +45,19 @@ function QtyControl({ qty, maxQty, onChange }: { qty: number; maxQty: number | n
 
 function ItemRow({ item, qty, onChange }: { item: Sellable; qty: number; onChange: (q: number) => void }) {
   return (
-    <li className="bg-parchment-light rounded-xl border border-olive-200 p-3 flex items-center justify-between gap-3">
+    <li className="bg-paper-light rounded-xl border border-basil-200 p-3 flex items-center justify-between gap-3">
       {item.imageUrl && (
         <ZoomableImage
           src={item.imageUrl}
           alt={item.name}
-          className="w-14 h-14 object-cover rounded-lg border border-olive-200 shrink-0"
+          className="w-14 h-14 object-cover rounded-lg border border-basil-200 shrink-0"
         />
       )}
       <div className="flex-1">
         <div className="font-medium">{item.name}</div>
         {item.description && <div className="text-ink-600 text-xs leading-snug">{item.description}</div>}
         {item.note && <div className="text-ink-600 text-xs leading-snug">{item.note}</div>}
-        <div className="text-olive-800 font-semibold">
+        <div className="text-basil-800 font-semibold">
           {formatPrice(item.price)}
           {item.maxQty != null && <span className="text-xs font-normal text-ink-600"> · נשארו {item.maxQty}</span>}
         </div>
@@ -140,14 +140,9 @@ export default function Shop({
 
   return (
     <main className="max-w-3xl mx-auto p-4 pb-28">
-      <div className="flex justify-end">
-        <Link href="/account" className="text-olive-700 text-sm underline">
-          החשבון שלי
-        </Link>
-      </div>
-      <header className="text-center my-4">
+      <header className="text-center my-5">
         <DeliveryStamp top="איסוף" bottom={formatPickupDate(round.pickupDate)} />
-        <h1 className="font-display text-3xl font-medium mt-4 mb-3">בלדי בקטמון — הזמנות הקואופ</h1>
+        <h1 className="font-display text-3xl font-bold mt-4 mb-3 text-basil-900">ההזמנה השבועית</h1>
         <p className="text-ink-600 leading-relaxed">
           {supplierNames && (
             <>
@@ -164,37 +159,37 @@ export default function Shop({
           {round.pickupHours ? ` (${round.pickupHours})` : ""}
         </p>
         {round.weekNote && (
-          <p className="mt-3 inline-block bg-wheat-200 border border-wheat-600 rounded-lg px-4 py-2 whitespace-pre-line">
+          <p className="mt-3 inline-block bg-sun-200 border border-sun-600 rounded-lg px-4 py-2 whitespace-pre-line">
             {round.weekNote}
           </p>
         )}
       </header>
 
       {edit && (
-        <div className="bg-olive-50 border-2 border-olive-600 rounded-xl p-3 mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-basil-50 border-2 border-basil-600 rounded-xl p-3 mb-4 flex flex-wrap items-center justify-between gap-2">
           <span>
             עריכת הזמנה מס&apos; <b>{edit.orderNumber}</b>. השינויים נשמרים רק אחרי &quot;עדכון ההזמנה&quot;.
           </span>
-          <button onClick={clear} className="text-fig-600 text-sm underline">
+          <button onClick={clear} className="text-tomato-600 text-sm underline">
             ביטול העריכה
           </button>
         </div>
       )}
 
-      <div className="sticky top-0 z-10 -mx-4 px-4 pt-2 pb-2 mb-8 bg-parchment/95 backdrop-blur-sm border-b border-olive-100">
+      <div className="sticky top-0 z-10 -mx-4 px-4 pt-2 pb-2 mb-8 bg-paper/95 backdrop-blur-sm border-b border-basil-100">
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="חיפוש מוצר..."
-          className="w-full border border-olive-200 rounded-full px-4 py-2.5 bg-parchment-light"
+          className="w-full border border-basil-200 rounded-full px-4 py-2.5 bg-paper-light"
         />
         {!search && (
           <nav className="flex flex-wrap gap-2 justify-center mt-2">
             {surplusItems.length > 0 && (
               <a
                 href="#surplus"
-                className="bg-wheat-200 border border-wheat-600 rounded-full px-3 py-1 text-sm hover:bg-wheat-400"
+                className="bg-sun-200 border border-sun-600 rounded-full px-3 py-1 text-sm hover:bg-sun-400"
               >
                 עודפים
               </a>
@@ -205,7 +200,7 @@ export default function Shop({
                 <a
                   key={c.id}
                   href={`#cat-${c.id}`}
-                  className="bg-parchment-light border border-olive-600 text-olive-800 rounded-full px-3 py-1 text-sm hover:bg-olive-50"
+                  className="bg-paper-light border border-basil-600 text-basil-800 rounded-full px-3 py-1 text-sm hover:bg-basil-50"
                 >
                   {c.name}
                 </a>
@@ -220,7 +215,7 @@ export default function Shop({
 
       {loaded && lockedItems.length > 0 && (
         <section className="mb-8">
-          <h2 className="font-display text-xl font-medium border-b-2 border-fig-600 pb-1 mb-3">
+          <h2 className="font-display text-xl font-medium border-b-2 border-tomato-600 pb-1 mb-3">
             פריטים שכבר נסגרו אצל הספק
           </h2>
           <ul className="space-y-1 text-sm text-ink-600">
@@ -235,7 +230,7 @@ export default function Shop({
 
       {shownSurplus.length > 0 && (
         <section id="surplus" className="mb-8 scroll-mt-4">
-          <div className="border-b-2 border-wheat-600 pb-1 mb-3">
+          <div className="border-b-2 border-sun-600 pb-1 mb-3">
             <h2 className="font-display text-xl font-medium">עודפים — כמות מוגבלת</h2>
           </div>
           <ul className="space-y-2">
@@ -254,12 +249,12 @@ export default function Shop({
         if (!catItems.length) return null;
         return (
           <section key={cat.id} id={`cat-${cat.id}`} className="mb-8 scroll-mt-4">
-            <div className="flex items-center gap-3 border-b-2 border-fig-600 pb-1 mb-3">
+            <div className="flex items-center gap-3 border-b-2 border-tomato-600 pb-1 mb-3">
               {cat.imageUrl && (
                 <ZoomableImage
                   src={cat.imageUrl}
                   alt={cat.name}
-                  className="w-10 h-10 object-cover rounded-full border border-olive-200 shrink-0"
+                  className="w-10 h-10 object-cover rounded-full border border-basil-200 shrink-0"
                 />
               )}
               <h2 className="font-display text-xl font-medium">{cat.name}</h2>
@@ -275,16 +270,16 @@ export default function Shop({
       })}
 
       {loaded && count > 0 && (
-        <div className="fixed bottom-0 inset-x-0 bg-parchment-light border-t border-olive-200 shadow-lg p-3">
+        <div className="fixed bottom-0 inset-x-0 bg-paper-light border-t border-basil-200 shadow-lg p-3">
           <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
             <div>
               <span className="font-bold">{count} פריטים</span>
-              <span className="mx-2 text-olive-200">|</span>
-              <span className="font-bold text-olive-800">{formatPrice(total)}</span>
+              <span className="mx-2 text-basil-200">|</span>
+              <span className="font-bold text-basil-800">{formatPrice(total)}</span>
             </div>
             <Link
               href="/checkout"
-              className="bg-olive-700 hover:bg-olive-800 text-parchment-light rounded-lg px-6 py-2.5 font-bold"
+              className="bg-basil-700 hover:bg-basil-800 text-paper-light rounded-lg px-6 py-2.5 font-bold"
             >
               {edit ? "לעדכון ההזמנה" : "לסיום ההזמנה"}
             </Link>

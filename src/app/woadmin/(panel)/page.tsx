@@ -86,8 +86,8 @@ export default async function DashboardPage() {
             <div className={tile}><div className="text-xs text-stone-500">סך תוספות</div><div className="text-xl font-semibold">{formatPrice(Number(c.surcharges))}</div></div>
             <Link href={`/woadmin/purchasing?round=${c.id}`} className={tile}><div className="text-xs text-stone-500">לתשלום לספק</div><div className="text-xl font-semibold">{formatPrice(supplierCost)}</div></Link>
             <div className={`${tile} flex flex-col gap-1 text-sm`}>
-              <Link className="text-green-800 underline" href={`/woadmin/orders?round=${c.id}`}>להזמנות</Link>
-              <Link className="text-green-800 underline" href={`/woadmin/accounts/intake/${c.id}`}>קליטת תשלומים</Link>
+              <Link className="text-teal-800 underline" href={`/woadmin/orders?round=${c.id}`}>להזמנות</Link>
+              <Link className="text-teal-800 underline" href={`/woadmin/accounts/intake/${c.id}`}>קליטת תשלומים</Link>
             </div>
           </div>
         </section>
@@ -106,7 +106,7 @@ export default async function DashboardPage() {
         </Link>
         <Link href="/woadmin/accounts/balances" className={tile}>
           <div className="text-xs text-stone-500">סך זכויות לקוחות</div>
-          <div className="text-xl font-semibold text-green-700">{formatPrice(Number(balances[0].credit))}</div>
+          <div className="text-xl font-semibold text-teal-700">{formatPrice(Number(balances[0].credit))}</div>
         </Link>
       </section>
     </main>

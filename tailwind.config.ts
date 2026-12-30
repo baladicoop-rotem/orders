@@ -1,5 +1,8 @@
 import type { Config } from "tailwindcss";
 
+// Baladi's own look, deliberately unlike the Walaja storefront it was forked
+// from: cool light background, deep teal ("basil") as the main color, tomato
+// as the accent, sun yellow for notices, and the rounded Rubik typeface.
 const config: Config = {
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -11,38 +14,39 @@ const config: Config = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
-        parchment: {
-          DEFAULT: "#F0EAD8",
-          light: "#F7F3E8",
-          dark: "#E4DAC0",
+        paper: {
+          DEFAULT: "#F2F6F5",
+          light: "#FFFFFF",
+          dark: "#DDE8E6",
         },
-        olive: {
-          50: "#EEF0E4",
-          200: "#C9D1A8",
-          600: "#5C6B2E",
-          700: "#4B5624",
-          800: "#3A431C",
-          900: "#2B3115",
+        basil: {
+          50: "#E6F3F3",
+          100: "#C8E6E7",
+          200: "#A2D2D5",
+          600: "#127880",
+          700: "#0D6168",
+          800: "#0A4B51",
+          900: "#07373B",
         },
-        fig: {
-          100: "#F0DEDF",
-          400: "#A85D64",
-          600: "#7A3540",
-          700: "#63272F",
+        tomato: {
+          100: "#FFE4DC",
+          400: "#F37A5C",
+          600: "#DD4B2A",
+          700: "#B53A1F",
         },
         ink: {
-          DEFAULT: "#2A251E",
-          600: "#4A4238",
+          DEFAULT: "#1B2A2C",
+          600: "#4A5D60",
         },
-        wheat: {
-          200: "#EDDFB8",
-          400: "#D9C089",
-          600: "#B8923F",
+        sun: {
+          200: "#FFF0BF",
+          400: "#FFD25E",
+          600: "#D9A300",
         },
       },
       fontFamily: {
-        display: ["var(--font-frank-ruhl)", "serif"],
-        sans: ["var(--font-heebo)", "Arial", "sans-serif"],
+        display: ["var(--font-rubik)", "Arial", "sans-serif"],
+        sans: ["var(--font-rubik)", "Arial", "sans-serif"],
       },
     },
   },
