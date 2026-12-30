@@ -15,7 +15,7 @@ Each phase ends with a working build. Walaja code that a phase replaces is delet
   - the one-off `migrate*` routes;
   - the WhatsApp group invite links;
   - the cron entries in `vercel.json`, so nothing runs on Walaja's Friday schedule.
-- The customer-facing URL now comes from `NEXT_PUBLIC_SITE_URL`, falling back to `https://baladi-orders.vercel.app`. There's no domain yet.
+- The customer-facing URL now comes from `NEXT_PUBLIC_SITE_URL`, falling back to `https://orders-eosin-seven.vercel.app`. There's no domain yet.
 
 ## Phase 1: data model (done)
 

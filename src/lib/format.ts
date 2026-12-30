@@ -47,7 +47,7 @@ export const TRANSACTION_LABELS: Record<string, string> = {
 
 /** Customer-facing site origin, for links in emails. */
 export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "https://baladi-orders.vercel.app").replace(/\/$/, "");
+  return (process.env.NEXT_PUBLIC_SITE_URL || "https://orders-eosin-seven.vercel.app").replace(/\/$/, "");
 }
 
 /** A timestamp as the value of an <input type="datetime-local">, in Israel time. */

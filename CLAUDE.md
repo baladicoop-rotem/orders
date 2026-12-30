@@ -54,7 +54,7 @@ node --use-system-ca --env-file=.env.local db/seed.mjs   # apply schema + seed (
   - `GMAIL_USER`/`GMAIL_APP_PASSWORD` (the coop Gmail, App Password with 2-step verification);
   - `BLOB_READ_WRITE_TOKEN` (optional);
   - `CRON_SECRET`;
-  - `NEXT_PUBLIC_SITE_URL`. There's no domain yet, so it falls back to `https://baladi-orders.vercel.app`.
+  - `NEXT_PUBLIC_SITE_URL`. There's no custom domain yet, so it falls back to the Vercel address `https://orders-eosin-seven.vercel.app`.
 - **Crons:** one, `GET /api/cron/weekly` on Saturday evening (see Admin panel below). It's authenticated with `CRON_SECRET` as a bearer token, and sits outside the middleware matcher.
 
 ## Data model (`db/schema.sql`)
