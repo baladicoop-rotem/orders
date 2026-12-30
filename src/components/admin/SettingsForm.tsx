@@ -71,9 +71,11 @@ export default function SettingsForm({ initial }: { initial: Record<string, stri
         <section key={g.title} className={`${card} grid gap-3 sm:grid-cols-2`}>
           <h2 className="font-bold sm:col-span-2">{g.title}</h2>
           {g.fields.map((f) => (
-            <div key={f.key} className={f.kind === "textarea" || f.kind === "contacts" ? "sm:col-span-2" : ""}>
+            <div key={f.key} className={f.kind === "textarea" || f.kind === "contacts" || f.kind === "template" ? "sm:col-span-2" : ""}>
               <label className={labelCls}>{f.label}</label>
-              {f.kind === "textarea" ? (
+              {f.kind === "template" ? (
+                <textarea rows={7} value={values[f.key] || ""} onChange={(e) => set(f.key, e.target.value)} className={inputCls} />
+              ) : f.kind === "textarea" ? (
                 <textarea rows={2} value={values[f.key] || ""} onChange={(e) => set(f.key, e.target.value)} className={inputCls} />
               ) : f.kind === "dow" ? (
                 <select value={values[f.key] || "0"} onChange={(e) => set(f.key, e.target.value)} className={inputCls}>

@@ -123,7 +123,9 @@ Done 2026-12-30. See CLAUDE.md "Distribution day and reports (phase 7)". Also: t
 - Morning message for the group.
 - List of orderers' phone numbers, for adding them to the group.
 
-## Phase 8: cutover
+## Phase 8: cutover (code done)
+
+Code done 2026-12-30: `db/import-sheet.mjs` and the message templates, see CLAUDE.md "Cutover import and message templates". Tested on the dev branch with a snapshot of the sheets. Left: run it against production with the final exports and the wallet count on cutover day, then the parallel rounds.
 
 - **Imports:**
   - products and prices (`prices` tab);

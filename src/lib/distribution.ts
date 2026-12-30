@@ -4,9 +4,9 @@
 // prepared group messages. The host's address leaves the system only in the
 // host's own pickup message.
 import { randomBytes } from "crypto";
-import { sql } from "./db";
+import { sql, getTemplate } from "./db";
 import { dateKey } from "./types";
-import { balanceLine } from "./domain";
+import { balanceLine, fillTemplate } from "./domain";
 import { getIntakeRows } from "./accounts";
 import { getRoundHost } from "./purchasing";
 import { formatPickupDate, siteUrl } from "./format";
@@ -116,27 +116,29 @@ export async function getOrderers(roundId: number): Promise<Orderer[]> {
  * address goes out; the host can edit it before sending.
  */
 export async function hostMessage(roundId: number): Promise<string> {
-  const [h, host] = await Promise.all([roundHeader(roundId), getRoundHost(roundId)]);
+  const [h, host, t] = await Promise.all([roundHeader(roundId), getRoundHost(roundId), getTemplate("msg_host_group")]);
   if (!h) return "";
-  return [
-    `הסלים מוכנים! 🧺`,
-    `איסוף ב${formatPickupDate(h.pickupDate)}${h.pickupHours ? `, ${h.pickupHours}` : ""}`,
-    host?.address ? `כתובת: ${host.address}` : "כתובת: ",
-    host ? `אצל ${host.name}${host.phone ? ` (${host.phone})` : ""}` : "",
-    "נא להביא שקיות רב-פעמיות ומזומן.",
-    `פירוט ההזמנות וכמה לשלם: ${summaryUrl(h.summaryToken)}`,
-  ]
-    .filter(Boolean)
-    .join("\n");
+  return fillTemplate(t, {
+    תאריך: formatPickupDate(h.pickupDate),
+    שעות: h.pickupHours,
+    כתובת: host?.address,
+    מארח: host ? `${host.name}${host.phone ? ` (${host.phone})` : ""}` : "",
+    קישור_סיכום: summaryUrl(h.summaryToken),
+  });
 }
 
 /** The admin's morning message for the distribution group (spec 6). */
 export async function morningMessage(roundId: number): Promise<string> {
-  const h = await roundHeader(roundId);
+  const [h, t, transporter] = await Promise.all([
+    roundHeader(roundId),
+    getTemplate("msg_morning_group"),
+    sql`SELECT c.name FROM duty_slots s JOIN customers c ON c.id = s.customer_id WHERE s.round_id = ${roundId} AND s.kind = 'transport'`,
+  ]);
   if (!h) return "";
-  return [
-    `בוקר טוב! היום איסוף הסלים${h.pickupHours ? ` (${h.pickupHours})` : ""}.`,
-    `הרשימה מעודכנת — פירוט ההזמנות וכמה לשלם: ${summaryUrl(h.summaryToken)}`,
-    "נא להגיע עם מזומן ושקיות רב-פעמיות, ולחכות לעדכון מהמארח/ת שהסלים מוכנים.",
-  ].join("\n");
+  return fillTemplate(t, {
+    תאריך: formatPickupDate(h.pickupDate),
+    שעות: h.pickupHours,
+    מוביל: transporter[0]?.name,
+    קישור_סיכום: summaryUrl(h.summaryToken),
+  });
 }

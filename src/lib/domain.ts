@@ -267,3 +267,27 @@ export function weeklyDates(start: string, weeks: number): string[] {
 export function canSelfRelease(pickupDate: string, today: string, releaseDays: number): boolean {
   return daysBetween(today, pickupDate) >= releaseDays;
 }
+
+// ---------------------------------------------------------------- message templates
+
+/**
+ * Fills a message template (src/lib/messageTemplates.ts): each {name} is
+ * replaced from `vars`. A line with a known placeholder that came out empty is
+ * dropped, so optional details need no special syntax. Unknown {names} are
+ * left as typed.
+ */
+export function fillTemplate(template: string, vars: Record<string, string | number | null | undefined>): string {
+  const out: string[] = [];
+  for (const line of template.replace(/\r\n/g, "\n").split("\n")) {
+    let empty = false;
+    const filled = line.replace(/\{([^{}\s]+)\}/g, (m, name: string) => {
+      if (!(name in vars)) return m;
+      const v = vars[name];
+      const s = v === null || v === undefined ? "" : String(v).trim();
+      if (!s) empty = true;
+      return s;
+    });
+    if (!empty) out.push(filled);
+  }
+  return out.join("\n").replace(/^\n+|\n+$/g, "");
+}

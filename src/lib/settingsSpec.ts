@@ -1,11 +1,13 @@
 // The settings an admin can edit at /woadmin/settings, with their labels.
 // The keys and defaults are seeded by db/seed.mjs. POST /api/admin/settings
-// accepts only these keys.
+// accepts only these keys. Message templates (kind "template") have their
+// defaults in messageTemplates.ts instead: an empty value means the default.
+import { MESSAGE_TEMPLATES } from "./messageTemplates";
 
 export type SettingField = {
   key: string;
   label: string;
-  kind: "number" | "text" | "textarea" | "dow" | "time" | "contacts";
+  kind: "number" | "text" | "textarea" | "dow" | "time" | "contacts" | "template";
   help?: string;
 };
 
@@ -51,6 +53,15 @@ export const SETTING_GROUPS: { title: string; fields: SettingField[] }[] = [
       { key: "account_session_days", label: "\"החשבון שלי\" נשאר מחובר (ימים)", kind: "number" },
       { key: "duty_release_days", label: "שחרור עצמי של תורנות עד (ימים לפני)", kind: "number" },
     ],
+  },
+  {
+    title: "נוסחי הודעות לתורנים ולקבוצה",
+    fields: MESSAGE_TEMPLATES.map((t) => ({
+      key: t.key,
+      label: t.label,
+      kind: "template" as const,
+      help: `אפשר להשתמש ב: ${t.placeholders.map((p) => `{${p}}`).join(" ")}. שורה שבה ערך כזה ריק לא תופיע. ריק לגמרי = נוסח ברירת המחדל.`,
+    })),
   },
 ];
 

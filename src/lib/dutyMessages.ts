@@ -3,8 +3,9 @@
 // confirm link), and Wednesday's practical details. Each is sent by email
 // automatically (cron) and is also available as WhatsApp text for admins to
 // send by hand. Figures (baskets, amount to pay, where the wallet is) come
-// from the orders.
-import { sql, getSetting } from "./db";
+// from the orders. The confirm and details wording is admin-editable
+// (src/lib/messageTemplates.ts); publish/early stay fixed.
+import { sql, getSetting, getTemplate } from "./db";
 import { sendMail } from "./mailer";
 import { escapeHtml, wrap } from "./emails";
 import { dateKey } from "./types";
@@ -12,7 +13,7 @@ import { formatPickupDate, formatPrice, siteUrl } from "./format";
 import { getRoundHost, getSupplierPlans } from "./purchasing";
 import { currentHolder, roundSupplierDue, walletBalance } from "./wallet";
 import { SLOT_LABELS, confirmToken, releaseDays, type SlotKind } from "./roster";
-import { canSelfRelease, daysBetween } from "./domain";
+import { canSelfRelease, daysBetween, fillTemplate } from "./domain";
 import { israelToday } from "./rounds";
 
 export type DutyMessageKind = "publish" | "early" | "confirm" | "details";
@@ -86,67 +87,77 @@ async function messageLines(c: SlotCtx, kind: DutyMessageKind): Promise<{ subjec
     };
   }
 
+  const confirmUrl = `${siteUrl()}/duty/confirm?s=${c.slotId}&c=${c.customerId}&t=${confirmToken(c.slotId, c.customerId)}`;
+  const base = { שם: firstName(c.name), תאריך: when, שעות: c.pickupHours, ספק: c.suppliers };
+  const withPhone = (p: { name: string; phone?: string } | null) => (p ? `${p.name}${p.phone ? ` (${p.phone})` : ""}` : "");
+
   if (kind === "confirm") {
-    const confirmUrl = `${siteUrl()}/duty/confirm?s=${c.slotId}&c=${c.customerId}&t=${confirmToken(c.slotId, c.customerId)}`;
-    const lines = [hi];
     if (c.kind === "transport") {
-      const [host, holder] = await Promise.all([getRoundHost(c.roundId), currentHolder()]);
-      lines.push(`רק מוודאים שאפשר לך להוביל ב${when}${c.suppliers ? ` מ${c.suppliers}` : ""}.${host ? ` החלוקה אצל ${host.name}.` : ""}`);
-      if (holder && holder.customerId !== c.customerId) lines.push(`הארנק כרגע אצל ${holder.name}${holder.phone ? ` (${holder.phone})` : ""}.`);
-      else if (holder) lines.push("הארנק אצלך.");
-    } else {
-      lines.push(`רק מוודאים שאפשר לך לארח את החלוקה ב${when}${c.pickupHours ? ` (${c.pickupHours})` : ""}.`);
+      const [host, holder, t] = await Promise.all([getRoundHost(c.roundId), currentHolder(), getTemplate("msg_transport_confirm")]);
+      const text = fillTemplate(t, {
+        ...base,
+        מארח: host?.name,
+        ארנק_אצל: holder && holder.customerId !== c.customerId ? withPhone(holder) : "",
+        קישור_אישור: confirmUrl,
+      });
+      return { subject: `אישור תורנות ב${when} — בלדי בקטמון`, lines: text.split("\n"), confirmUrl };
     }
-    lines.push(`לאישור: ${confirmUrl}`, "אם משהו השתנה, נא לעדכן את המנהלים בהקדם. תודה!");
-    return { subject: `אישור תורנות ב${when} — בלדי בקטמון`, lines, confirmUrl };
+    const text = fillTemplate(await getTemplate("msg_host_confirm"), { ...base, קישור_אישור: confirmUrl });
+    return { subject: `אישור תורנות ב${when} — בלדי בקטמון`, lines: text.split("\n"), confirmUrl };
   }
 
   // details (Wednesday)
-  const lines = [hi];
+  const subject = `פרטים לתורנות מחר — ${SLOT_LABELS[c.kind]} — בלדי בקטמון`;
   if (c.kind === "transport") {
-    const [plans, due, balance, holder, host] = await Promise.all([
+    const [plans, due, balance, holder, host, t] = await Promise.all([
       getSupplierPlans(c.roundId),
       roundSupplierDue(c.roundId),
       walletBalance(),
       currentHolder(),
       getRoundHost(c.roundId),
+      getTemplate("msg_transport_details"),
     ]);
-    lines.push(`פרטים להובלה מחר, ${when}:`);
-    lines.push(`- לתאם שעת איסוף עם הספק${host ? ` ועם ${host.name}${host.phone ? ` (${host.phone})` : ""}` : ""}.`);
-    for (const p of plans) {
-      const items = p.rows.filter((r) => r.purchased > 0).map((r) => `${r.name} × ${r.purchased}`);
-      if (items.length) lines.push(`- לאסוף מ${p.supplierName}${p.supplierPhone ? ` (${p.supplierPhone})` : ""}: ${items.join(", ")}.`);
-    }
-    if (due.due > 0) lines.push(`- לשלם לספק: ${formatPrice(due.due)}. בארנק אמורים להיות ${formatPrice(balance)}.`);
-    if (due.due > balance) {
-      lines.push(`- חסרים בארנק ${formatPrice(due.due - balance)}. אם משלימים מכסף שלך, נא לרשום "הוספתי כסף" במסך הארנק, וזה ייכנס לזכות בחשבון שלך.`);
-    }
-    if (holder && holder.customerId !== c.customerId) lines.push(`- הארנק אצל ${holder.name}${holder.phone ? ` (${holder.phone})` : ""}.`);
-    if (host?.address) lines.push(`- כתובת החלוקה: ${host.address}.`);
-    lines.push(`מסך הספק וכפתור "שילמתי": ${siteUrl()}/duty/${c.roundId}/supplier`);
-  } else {
-    const [baskets, nextTransporter] = await Promise.all([
-      sql`
-        SELECT i.product_name_he, SUM(COALESCE(i.supplied_quantity, i.quantity))::int AS q
-        FROM order_items i JOIN orders o ON o.id = i.order_id
-        WHERE o.round_id = ${c.roundId} AND i.source = 'weekly_supplier'
-        GROUP BY i.product_name_he`,
-      sql`
-        SELECT cu.name, cu.phone FROM rounds r JOIN duty_slots s ON s.round_id = r.id AND s.kind = 'transport'
-        JOIN customers cu ON cu.id = s.customer_id
-        WHERE r.pickup_date > ${c.pickupDate}::date ORDER BY r.pickup_date LIMIT 1`,
-    ]);
-    const orders = await sql`SELECT COUNT(*)::int AS n FROM orders WHERE round_id = ${c.roundId}`;
-    lines.push(`פרטים לחלוקה מחר, ${when}${c.pickupHours ? ` (${c.pickupHours})` : ""}:`);
-    lines.push(`- ${orders[0].n} הזמנות.${baskets.length ? ` לחלק: ${baskets.filter((b) => b.q > 0).map((b) => `${b.product_name_he} × ${b.q}`).join(", ")}.` : ""}`);
-    lines.push(`- כשהסלים מוכנים: הודעה מוכנה לקבוצה, מדבקות ורשימת איסוף במסך יום החלוקה: ${siteUrl()}/duty/${c.roundId}/distribution`);
-    lines.push(`- בסוף: לקלוט את התשלומים (${siteUrl()}/duty/${c.roundId}/intake) ולספור את הארנק (${siteUrl()}/duty/${c.roundId}/wallet).`);
-    if (nextTransporter.length) {
-      lines.push(`- בשבוע הבא מוביל/ה ${nextTransporter[0].name}${nextTransporter[0].phone ? ` (${nextTransporter[0].phone})` : ""} — הארנק עובר אליו/ה.`);
-    }
+    const pickup = plans.flatMap((p) => p.rows.filter((r) => r.purchased > 0).map((r) => `${r.name} × ${r.purchased}`));
+    const supplierLine = plans.length
+      ? plans.map((p) => `${p.supplierName}${p.supplierPhone ? ` (${p.supplierPhone})` : ""}`).join(" / ")
+      : c.suppliers;
+    const text = fillTemplate(t, {
+      ...base,
+      ספק: supplierLine,
+      מארח: withPhone(host),
+      לאסוף: pickup.join(", "),
+      לשלם: due.due > 0 ? formatPrice(due.due) : "",
+      בארנק: due.due > 0 ? formatPrice(balance) : "",
+      חסר: due.due > balance ? formatPrice(due.due - balance) : "",
+      ארנק_אצל: holder && holder.customerId !== c.customerId ? withPhone(holder) : "",
+      כתובת: host?.address,
+      קישור_ספק: `${siteUrl()}/duty/${c.roundId}/supplier`,
+    });
+    return { subject, lines: text.split("\n") };
   }
-  lines.push("תודה! בלדי בקטמון");
-  return { subject: `פרטים לתורנות מחר — ${SLOT_LABELS[c.kind]} — בלדי בקטמון`, lines };
+  const [baskets, nextTransporter, orders, t] = await Promise.all([
+    sql`
+      SELECT i.product_name_he, SUM(COALESCE(i.supplied_quantity, i.quantity))::int AS q
+      FROM order_items i JOIN orders o ON o.id = i.order_id
+      WHERE o.round_id = ${c.roundId} AND i.source = 'weekly_supplier'
+      GROUP BY i.product_name_he`,
+    sql`
+      SELECT cu.name, cu.phone FROM rounds r JOIN duty_slots s ON s.round_id = r.id AND s.kind = 'transport'
+      JOIN customers cu ON cu.id = s.customer_id
+      WHERE r.pickup_date > ${c.pickupDate}::date ORDER BY r.pickup_date LIMIT 1`,
+    sql`SELECT COUNT(*)::int AS n FROM orders WHERE round_id = ${c.roundId}`,
+    getTemplate("msg_host_details"),
+  ]);
+  const text = fillTemplate(t, {
+    ...base,
+    הזמנות: orders[0].n,
+    לחלק: baskets.filter((b) => b.q > 0).map((b) => `${b.product_name_he} × ${b.q}`).join(", "),
+    מוביל_הבא: nextTransporter.length ? withPhone(nextTransporter[0] as { name: string; phone: string }) : "",
+    קישור_חלוקה: `${siteUrl()}/duty/${c.roundId}/distribution`,
+    קישור_קליטה: `${siteUrl()}/duty/${c.roundId}/intake`,
+    קישור_ארנק: `${siteUrl()}/duty/${c.roundId}/wallet`,
+  });
+  return { subject, lines: text.split("\n") };
 }
 
 /** WhatsApp text for a slot's message (admins send it by hand). */

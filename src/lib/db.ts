@@ -1,4 +1,5 @@
 import { neon, NeonQueryFunction } from "@neondatabase/serverless";
+import { TEMPLATE_DEFAULTS, type TemplateKey } from "./messageTemplates";
 
 let _sql: NeonQueryFunction<false, false> | null = null;
 
@@ -31,4 +32,9 @@ export async function getSetting(key: string): Promise<string> {
 export async function setSetting(key: string, value: string) {
   await sql`INSERT INTO settings (key, value) VALUES (${key}, ${value})
             ON CONFLICT (key) DO UPDATE SET value = ${value}`;
+}
+
+/** A message template's text: the admin's wording, else the default. */
+export async function getTemplate(key: TemplateKey): Promise<string> {
+  return (await getSetting(key)) || TEMPLATE_DEFAULTS[key];
 }

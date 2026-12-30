@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  fillTemplate,
   balanceLine,
   canSelfRelease,
   closeDateFor,
@@ -152,4 +153,10 @@ test("maskEmail keeps the start and the domain", () => {
   assert.equal(maskEmail("ab@example.com"), "a***@example.com");
   assert.equal(maskEmail("a@example.com"), "a***@example.com");
   assert.equal(maskEmail("not-an-email"), "***");
+});
+
+test("fillTemplate fills placeholders and drops lines whose value is empty", () => {
+  const t = "הי {שם}.\nהארנק אצל {ארנק_אצל}.\nלשלם {לשלם}\n{לא_ידוע} נשאר";
+  assert.equal(fillTemplate(t, { שם: "דנה", ארנק_אצל: "", לשלם: 120 }), "הי דנה.\nלשלם 120\n{לא_ידוע} נשאר");
+  assert.equal(fillTemplate("{a}\n\nb", { a: null }), "b");
 });

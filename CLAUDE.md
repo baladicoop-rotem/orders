@@ -20,9 +20,9 @@ It was forked from the Walaja ordering system (`walaja-orders-new` @ `6b72cca`) 
 
 ## Status
 
-**Phases 0 (fork), 1 (data model), 2 (storefront and "החשבון שלי"), 3 (admin core), 4 (purchasing and surplus), 5 (wallet), 6 (duty roster) and 7 (distribution day and reports) are done.** `db/schema.sql` and `src/lib/domain.ts` describe the Baladi model. The live Neon DB has this schema, plus seeded categories, suppliers and settings. It also has the coop's admin `users` rows, added by hand with SQL. Further admins are added in the "מנהלים" screen.
+**Phases 0 (fork), 1 (data model), 2 (storefront and "החשבון שלי"), 3 (admin core), 4 (purchasing and surplus), 5 (wallet), 6 (duty roster), 7 (distribution day and reports) and the code for 8 (cutover import, message templates) are done.** `db/schema.sql` and `src/lib/domain.ts` describe the Baladi model. The live Neon DB has this schema, plus seeded categories, suppliers and settings. It also has the coop's admin `users` rows, added by hand with SQL. Further admins are added in the "מנהלים" screen.
 
-Phase 8 in `docs/PLAN.md` comes next: the cutover import from the Google Sheet.
+What's left is running the import against production at cutover, with the final sheet exports and the wallet count (see "Cutover import" below), then one or two rounds alongside the Google Form.
 
 When a phase lands, rewrite the matching part of this file in the same commit, so it never describes code that no longer exists.
 
@@ -42,7 +42,7 @@ npm install
 npm run dev       # http://localhost:3000, admin at /woadmin
 npm run build     # on the corporate network: NODE_OPTIONS=--use-system-ca npm run build
 npm run lint
-npm test          # node --test on tests/**/*.test.ts (Node 24 type stripping, no framework)
+npm test          # node --test on tests/**/*.test.ts and *.test.mjs (Node 24 type stripping, no framework)
 node --use-system-ca --env-file=.env.local db/seed.mjs   # apply schema + seed (idempotent)
 ```
 
@@ -188,7 +188,20 @@ All in `src/lib/purchasing.ts`. Quantities are what was supplied (`supplied_quan
 - **Duty profile** is edited on the customer card (`DutyProfileForm.tsx`, `PUT /api/admin/customers/[id]/duty-profile`). It only feeds the helper: anyone can be assigned or sign up without one.
 - **Publishing** (`PATCH /api/admin/duty/periods/[id]`, `action: "publish"`) emails everyone assigned (once per slot, `reminded_publish_at`) and opens free slots for sign-up.
 - **"התורנויות שלי"** `/account/duty` (`POST /api/account/duty`): active customers sign up for free slots of published periods (atomic: only if still free, `assigned_by = 'self'`); a holder releases their own slot only while `canSelfRelease()` (`duty_release_days`, default 30), which emails `admin_email`; holders and partners confirm. The public board shows names only, never phones or emails. Every change writes `duty_slot_events`.
-- **Messages** (`src/lib/dutyMessages.ts`): `publish`, `early` (cron, 14–21 days ahead), `confirm` (cron, Saturday, for the coming week; links to `/duty/confirm` with an HMAC token so no sign-in is needed, and the page confirms with a POST so mail scanners can't), `details` (cron, the day before pickup: what to collect and pay, wallet gap, host address; or baskets to hand out, intake and wallet links, next week's transporter). Each is stamped in `duty_slots.reminded_*_at` and never sent twice by the cron. WhatsApp can't be sent automatically, so admins get the same text as a `wa.me` link.
+- **Messages** (`src/lib/dutyMessages.ts`; `confirm` and `details` wording comes from the templates, see phase 8): `publish`, `early` (cron, 14–21 days ahead), `confirm` (cron, Saturday, for the coming week; links to `/duty/confirm` with an HMAC token so no sign-in is needed, and the page confirms with a POST so mail scanners can't), `details` (cron, the day before pickup: what to collect and pay, wallet gap, host address; or baskets to hand out, intake and wallet links, next week's transporter). Each is stamped in `duty_slots.reminded_*_at` and never sent twice by the cron. WhatsApp can't be sent automatically, so admins get the same text as a `wa.me` link.
+
+## Cutover import and message templates (phase 8)
+
+- **Import** `db/import-sheet.mjs` (parsing rules in `db/cutover.mjs`, tested in `tests/cutover.test.mjs`; `db/xlsx.mjs` reads .xlsx with zlib, no dependency). Download both Google Sheets as .xlsx, then:
+  `node --use-system-ca --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local db/import-sheet.mjs --sheet orders.xlsx --duty duty.xlsx --wallet <amount>`
+  It's a dry run unless `--apply`. Output is counts and cell references only, never personal data. It's slow (one HTTP query at a time, a few minutes) and safe to re-run: everything is matched first.
+  - **products** (`prices` tab): matched by exact name; existing ones get only the price. New ones get supplier, category, `source` and purchase units (basket 1, half basket 2, eggs 30 per tray) guessed from the name, to check in /woadmin/products.
+  - **customers** (`customers` tab): rows sharing any phone or email are one person. Matched to the DB by phone or email; new ones are `active`; existing ones only gain missing contacts and the "V" participant flag (pending → active).
+  - **opening balances**: one `opening_balance` ledger row per customer with a non-zero balance (the sheet also uses + = credit), skipped for anyone who already has one.
+  - **duty profiles** ("שמות ותפקיד"): matched by phone, email, then a unique exact name. Roles, roster status (from the notes: "יוצא/ת" → out, "לברר" → occasional), notes, frequency, distribution address.
+  - **periods** (schedule tab): blocks "סבב N" with weeks from `--today` on. Dates are "d/m" text or Sheets date serials with day and month swapped; years are chained back from the newest week (`assignYears()`). Each week's pickup is `default_pickup_dow` in that week. "בעבודה" blocks become drafts; the rest are published with `reminded_publish_at` stamped so nobody gets a publish email. Names match roster names, then customer names, then a unique first name; unmatched text and the week's "הערות" go in the slot note.
+  - **wallet**: `--wallet` adds the one `opening` entry, unless there is one.
+- **Message templates** (`src/lib/messageTemplates.ts`, edited under "נוסחי הודעות" in /woadmin/settings): the confirm and details messages per role, the host's group message and the morning message. Defaults come from the duty sheet's "ניסוחי הודעות" tab. `getTemplate()` (`db.ts`) returns the stored text or the default; saving the unchanged default stores "". `fillTemplate()` (`domain.ts`) fills `{placeholders}` and drops a line whose placeholder is empty, which is how optional lines work.
 
 ## Wallet (phase 5)
 
