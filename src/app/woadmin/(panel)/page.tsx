@@ -5,6 +5,7 @@ import { defaultRoundId, israelToday, refreshRoundStatuses } from "@/lib/rounds"
 import { ROUND_STATUS_LABELS, formatDay, formatPrice } from "@/lib/format";
 import { dateKey } from "@/lib/types";
 import { getSupplierPlans } from "@/lib/purchasing";
+import { currentHolder, nextTransportOutlook } from "@/lib/wallet";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,7 @@ export default async function DashboardPage() {
   ]);
   const c = current[0];
   const supplierCost = c ? (await getSupplierPlans(c.id)).reduce((t, p) => t + p.cost, 0) : 0;
+  const [outlook, holder] = await Promise.all([nextTransportOutlook(), currentHolder()]);
   const next = upcoming[0];
   const filled: string[] = next?.filled || [];
   const warnings: React.ReactNode[] = [];
@@ -51,6 +53,14 @@ export default async function DashboardPage() {
   } else {
     const missing = [!filled.includes("transport") && "מוביל/ה", !filled.includes("host") && "מארח/ת"].filter(Boolean);
     if (missing.length) warnings.push(<>חסרים {missing.join(" ו")} לסבב של {formatDay(dateKey(next.pickup_date))}.</>);
+  }
+  if (outlook.round && outlook.round.need > 0) {
+    warnings.push(
+      <>
+        בארנק חסרים {formatPrice(outlook.round.need)} לתשלום לספק ב{formatDay(outlook.round.pickupDate)}.{" "}
+        <Link className="underline" href="/woadmin/wallet">לארנק</Link>
+      </>,
+    );
   }
   if (pending[0].n) {
     warnings.push(<><Link className="underline" href="/woadmin/customers?f=pending">{pending[0].n} לקוחות חדשים</Link> ממתינים לאישור.</>);
@@ -84,7 +94,12 @@ export default async function DashboardPage() {
       ) : (
         <p className="text-stone-500">עוד אין סבבים. <Link className="underline" href="/woadmin/rounds/new">יצירת סבב ראשון</Link></p>
       )}
-      <section className="grid grid-cols-2 gap-3 max-w-md">
+      <section className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-w-2xl">
+        <Link href="/woadmin/wallet" className={tile}>
+          <div className="text-xs text-stone-500">יתרת הארנק</div>
+          <div className="text-xl font-semibold">{formatPrice(outlook.balance)}</div>
+          <div className="text-xs text-stone-500">{holder ? `אצל ${holder.name}` : "לא נרשם אצל מי"}</div>
+        </Link>
         <Link href="/woadmin/accounts/balances" className={tile}>
           <div className="text-xs text-stone-500">סך חובות לקוחות</div>
           <div className="text-xl font-semibold text-red-700">{formatPrice(-Number(balances[0].debt))}</div>

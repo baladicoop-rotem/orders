@@ -6,6 +6,8 @@ import { getRoundHost, getStockLines, getSupplierPlans } from "@/lib/purchasing"
 import { formatPickupDate } from "@/lib/format";
 import SupplierSheet from "@/components/admin/SupplierSheet";
 import PrintButton from "@/components/PrintButton";
+import WalletActions from "@/components/admin/WalletActions";
+import { roundSupplierDue, walletBalance } from "@/lib/wallet";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +26,13 @@ export default async function DutySupplierPage({ params }: { params: { roundId: 
       </main>
     );
   }
-  const [plans, stock, host] = await Promise.all([getSupplierPlans(id), getStockLines(id), getRoundHost(id)]);
+  const [plans, stock, host, due, balance] = await Promise.all([
+    getSupplierPlans(id),
+    getStockLines(id),
+    getRoundHost(id),
+    roundSupplierDue(id),
+    walletBalance(),
+  ]);
   return (
     <main className="max-w-xl mx-auto p-3 space-y-3">
       <div className="flex justify-between items-center no-print">
@@ -37,6 +45,27 @@ export default async function DutySupplierPage({ params }: { params: { roundId: 
         </div>
       </div>
       <SupplierSheet plans={plans} stock={stock} host={host} pickupDate={round.pickupDate} detailed={false} />
+      {due.cost > 0 && (
+        <div className="no-print space-y-1">
+          <WalletActions
+            postUrl={`/api/duty/rounds/${id}/wallet`}
+            mode="duty"
+            roundId={id}
+            canPaySupplier
+            canCount={false}
+            entryTypes={[]}
+            suppliers={[]}
+            outstanding={[]}
+            supplierDue={due.due}
+            supplierName={due.supplierName}
+            expectedBalance={balance}
+            payOnly
+          />
+          <Link href={`/duty/${id}/wallet`} className="text-sm text-green-800 underline">
+            לארנק (כמה יש בו, הוספת כסף, קניית מלאי)
+          </Link>
+        </div>
+      )}
     </main>
   );
 }

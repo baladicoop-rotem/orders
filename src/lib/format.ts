@@ -76,3 +76,23 @@ export const ROUND_STATUS_LABELS: Record<string, string> = {
   collected: "נאסף",
   locked: "עודכן ונעול",
 };
+
+export type WalletEntryType =
+  | "supplier_payment"
+  | "stock_purchase"
+  | "deposit"
+  | "repayment"
+  | "expense"
+  | "count_adjustment"
+  | "opening";
+
+export const WALLET_ENTRY_LABELS: Record<WalletEntryType | "customer_cash", string> = {
+  customer_cash: "מזומן מלקוחות",
+  supplier_payment: "תשלום לספק השבוע",
+  stock_purchase: "תשלום לספק אחר (מלאי)",
+  deposit: "הוספת כסף ע״י תורן/ית",
+  repayment: "החזר לתורן/ית",
+  expense: "הוצאה",
+  count_adjustment: "ספירה בפועל",
+  opening: "יתרת פתיחה",
+};

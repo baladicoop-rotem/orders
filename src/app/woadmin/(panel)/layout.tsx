@@ -2,8 +2,8 @@ import Link from "next/link";
 import LogoutButton from "@/components/LogoutButton";
 import AdminNavDropdown from "@/components/AdminNavDropdown";
 
-// Admin-only (src/middleware.ts). Menu per spec 4: duty roster, suppliers &
-// surplus, wallet and reports join in phases 4-7.
+// Admin-only (src/middleware.ts). Menu per spec 4: the duty roster and
+// reports join in phases 6-7.
 const NAV = [
   { href: "/woadmin", label: "לוח בקרה" },
   { href: "/woadmin/rounds", label: "סבבים" },
@@ -12,6 +12,7 @@ const NAV = [
   { href: "/woadmin/accounts", label: "חשבונות" },
   { href: "/woadmin/purchasing", label: "רכש לספקים" },
   { href: "/woadmin/surplus", label: "עודפים" },
+  { href: "/woadmin/wallet", label: "ארנק" },
   { href: "/woadmin/products", label: "מוצרים" },
 ];
 

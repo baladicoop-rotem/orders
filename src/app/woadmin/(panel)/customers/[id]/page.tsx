@@ -49,6 +49,10 @@ export default async function CustomerPage({ params }: { params: { id: string } 
     return { ...t, running };
   });
   const balance = running;
+  // Money they put into the wallet and haven't had back: part of the balance (spec 4.12).
+  const walletOwed = Math.round(
+    (ledger as LedgerRow[]).filter((t) => t.type === "wallet_deposit" || t.type === "wallet_repayment").reduce((s, t) => s + Number(t.amount), 0) * 100,
+  ) / 100;
   const { recent } = await accountStatement(id);
   const whatsappHref = c.phone ? waLink(c.phone, statementText(c.name, balance, recent)) : null;
 
@@ -65,6 +69,11 @@ export default async function CustomerPage({ params }: { params: { id: string } 
       )}
       <div className={`rounded-xl px-4 py-3 text-lg font-semibold ${balance < 0 ? "bg-red-50 text-red-800" : balance > 0 ? "bg-green-50 text-green-800" : "bg-stone-100"}`}>
         {balance < 0 ? `חוב: ${formatPrice(-balance)}` : balance > 0 ? `זכות: ${formatPrice(balance)}` : "יתרה מאופסת"}
+        {walletOwed > 0 && (
+          <span className="block text-sm font-normal">
+            מתוכה {formatPrice(walletOwed)} שהוסיף/ה לארנק ועוד לא הוחזרו (<Link className="underline" href="/woadmin/wallet">לארנק</Link>)
+          </span>
+        )}
       </div>
 
       <div className="grid lg:grid-cols-2 gap-4 items-start">

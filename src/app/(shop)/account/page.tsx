@@ -119,6 +119,8 @@ export default async function AccountPage() {
                   ) : (
                     <Link href={`/duty/${d.roundId}/supplier`} className="text-olive-700 underline">מה לאסוף מהספק</Link>
                   )}
+                  {" · "}
+                  <Link href={`/duty/${d.roundId}/wallet`} className="text-olive-700 underline">הארנק</Link>
                 </li>
               )),
             )}
