@@ -51,7 +51,7 @@ node --use-system-ca --env-file=.env.local db/seed.mjs   # apply schema + seed (
 - **The rest:**
   - `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (redirect URI `https://<domain>/api/auth/callback/google`);
   - `NEXTAUTH_URL`, `SESSION_SECRET`;
-  - `GMAIL_USER`/`GMAIL_APP_PASSWORD` (the coop Gmail, App Password with 2-step verification), or instead `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASS`/`MAIL_FROM` for any SMTP relay such as Brevo (used instead of Gmail when `SMTP_HOST` is set, see `src/lib/mailer.ts`);
+  - `GMAIL_USER`/`GMAIL_APP_PASSWORD` (the coop Gmail, App Password with 2-step verification), or instead `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASS`/`MAIL_FROM` for any SMTP relay such as Brevo (used instead of Gmail when `SMTP_HOST` is set, see `src/lib/mailer.ts`; production uses Brevo — `SMTP_USER` is the `...@smtp-brevo.com` login, `SMTP_PASS` an `xsmtpsib-` SMTP key, and Brevo's Security → Authorised IPs blocking must stay off since Vercel's outbound IPs change);
   - `BLOB_READ_WRITE_TOKEN` (optional);
   - `CRON_SECRET`;
   - `NEXT_PUBLIC_SITE_URL`. There's no custom domain yet, so it falls back to the Vercel address `https://orders-eosin-seven.vercel.app`.
