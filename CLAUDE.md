@@ -242,6 +242,7 @@ All in `src/lib/purchasing.ts`. Quantities are what was supplied (`supplied_quan
 ## Conventions
 
 - Money is `NUMERIC(10,2)`, displayed with `formatPrice()` (appends ₪, decimals only when needed).
+- Dates are always shown as dd.mm.yy (e.g. 08.04.27), via `formatPickupDate()` / `formatDay()` / `formatCloseTime()` in `src/lib/format.ts`. Don't append the year separately or show raw `YYYY-MM-DD`.
 - Hebrew-collation sorting is done in JS (`localeCompare(..., "he")`), not SQL `ORDER BY`, since Postgres's default collation isn't Hebrew-aware.
 - Path alias `@/*` → `src/*`. `tests/` is excluded from `tsconfig.json` because it imports with `.ts` extensions for Node.
 - Personal data: the coop's sheets contain members' phones, addresses and availability notes. Never copy them into docs, specs, tests or commit messages. Real data enters only through the phase 8 import, into the DB.

@@ -6,32 +6,36 @@ export { formatPrice } from "./types";
 
 const TZ = "Asia/Jerusalem";
 
-/** "יום חמישי 07.01" for a "YYYY-MM-DD" date. */
+/** "dd.mm.yy" for a Date, read in the given timezone. Every date on screen uses this. */
+function ddmmyy(d: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "2-digit", timeZone }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value || "";
+  return `${get("day")}.${get("month")}.${get("year")}`;
+}
+
+/** "יום חמישי 07.01.27" for a "YYYY-MM-DD" date. */
 export function formatPickupDate(date: string): string {
   if (!date) return "";
   const d = new Date(`${date}T12:00:00Z`);
   const weekday = d.toLocaleDateString("he-IL", { weekday: "long", timeZone: "UTC" });
-  const dm = d.toLocaleDateString("he-IL", { day: "2-digit", month: "2-digit", timeZone: "UTC" }).replace("/", ".");
-  return `${weekday} ${dm}`;
+  return `${weekday} ${ddmmyy(d, "UTC")}`;
 }
 
-/** "יום שלישי 05.01 בשעה 18:00" for a timestamp (ISO string). */
+/** "יום שלישי 05.01.27 בשעה 18:00" for a timestamp (ISO string). */
 export function formatCloseTime(iso: string): string {
   if (!iso) return "";
   const d = new Date(iso);
   const weekday = d.toLocaleDateString("he-IL", { weekday: "long", timeZone: TZ });
-  const dm = d.toLocaleDateString("he-IL", { day: "2-digit", month: "2-digit", timeZone: TZ }).replace("/", ".");
+  const dm = ddmmyy(d, TZ);
   const hm = d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: TZ });
   return `${weekday} ${dm} בשעה ${hm}`;
 }
 
-/** "05.01.2027" for a timestamp or date. */
+/** "05.01.27" for a timestamp or date. */
 export function formatDay(value: string): string {
   if (!value) return "";
   const d = new Date(value.length === 10 ? `${value}T12:00:00Z` : value);
-  return d
-    .toLocaleDateString("he-IL", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: TZ })
-    .replace(/\//g, ".");
+  return ddmmyy(d, value.length === 10 ? "UTC" : TZ);
 }
 
 export const TRANSACTION_LABELS: Record<string, string> = {

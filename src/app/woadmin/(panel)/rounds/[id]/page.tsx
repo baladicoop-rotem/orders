@@ -32,7 +32,7 @@ export default async function RoundPage({ params }: { params: { id: string } }) 
       </Link>
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h1 className="text-2xl font-bold">
-          סבב {formatPickupDate(round.pickupDate)} {round.pickupDate.slice(0, 4)}
+          סבב {formatPickupDate(round.pickupDate)}
         </h1>
         <span className="bg-stone-100 rounded-full px-3 py-1 text-sm">{ROUND_STATUS_LABELS[round.status]}</span>
       </div>

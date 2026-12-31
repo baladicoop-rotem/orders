@@ -31,7 +31,7 @@ export default async function RoundsPage() {
             <tr key={r.id} className="border-b last:border-0 hover:bg-stone-50">
               <td className="p-2">
                 <Link href={`/woadmin/rounds/${r.id}`} className="text-teal-700 hover:underline">
-                  {formatPickupDate(r.pickupDate)} {r.pickupDate.slice(0, 4)}
+                  {formatPickupDate(r.pickupDate)}
                 </Link>
               </td>
               <td className="p-2">{r.suppliers}</td>
