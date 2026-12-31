@@ -137,12 +137,15 @@ Code done 2026-12-30: `db/import-sheet.mjs` and the message templates, see CLAUD
   - the opening wallet balance.
 - One or two rounds in parallel with the Google Form before switching off the form.
 
+## Answered by the coop (2026-12-31)
+
+- **JACC** no longer exists: no JACC customer, flow or message.
+- **Two-supplier weeks** were a one-off. One supplier per week is the norm; the model still allows a list.
+- **Pickup day** is Thursday by default (`default_pickup_dow`). The week's duty member or an admin can move it to Wednesday of the same week from the duty screens.
+- **Taufik is Husan**: the same supplier.
+
 ## Still waiting on the coop (doesn't block phases 1–7)
 
 - Supplier prices and purchase units. Until they arrive, the supplier price defaults to the sale price.
 - Opening wallet balance, final balances file, cutover date.
-- **JACC:** for now a regular customer. Add the confirm-before-close flow later if needed.
-- Whether two-supplier weeks still happen (the model already allows it).
-- The default pickup day in Husan weeks (a setting).
-- Confirmation that Taufik is Husan (it's only a display name).
 - The Gmail App Password, needed before any email can be tested.

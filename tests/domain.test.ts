@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  sameWeekDay,
   fillTemplate,
   balanceLine,
   canSelfRelease,
@@ -159,4 +160,10 @@ test("fillTemplate fills placeholders and drops lines whose value is empty", () 
   const t = "הי {שם}.\nהארנק אצל {ארנק_אצל}.\nלשלם {לשלם}\n{לא_ידוע} נשאר";
   assert.equal(fillTemplate(t, { שם: "דנה", ארנק_אצל: "", לשלם: 120 }), "הי דנה.\nלשלם 120\n{לא_ידוע} נשאר");
   assert.equal(fillTemplate("{a}\n\nb", { a: null }), "b");
+});
+
+test("sameWeekDay moves within the Sunday–Saturday week", () => {
+  assert.equal(sameWeekDay("2027-01-07", 3), "2027-01-06"); // Thursday -> Wednesday
+  assert.equal(sameWeekDay("2027-01-06", 4), "2027-01-07");
+  assert.equal(sameWeekDay("2027-01-03", 4), "2027-01-07"); // Sunday -> that Thursday
 });

@@ -6,6 +6,7 @@ import { getRoundHost, getStockLines, getSupplierPlans } from "@/lib/purchasing"
 import { formatPickupDate } from "@/lib/format";
 import SupplierSheet from "@/components/admin/SupplierSheet";
 import PrintButton from "@/components/PrintButton";
+import PickupDayToggle from "@/components/distribution/PickupDayToggle";
 import WalletActions from "@/components/admin/WalletActions";
 import { roundSupplierDue, walletBalance } from "@/lib/wallet";
 
@@ -43,6 +44,9 @@ export default async function DutySupplierPage({ params }: { params: { roundId: 
             {access.isAdmin ? "חזרה" : "החשבון שלי"}
           </Link>
         </div>
+      </div>
+      <div className="no-print">
+        <PickupDayToggle roundId={id} dow={new Date(`${round.pickupDate}T12:00:00Z`).getUTCDay()} disabled={round.status === "collected" || round.status === "locked"} />
       </div>
       <SupplierSheet plans={plans} stock={stock} host={host} pickupDate={round.pickupDate} detailed={false} />
       {due.cost > 0 && (

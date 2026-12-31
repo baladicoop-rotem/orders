@@ -9,6 +9,7 @@ import { formatPickupDate } from "@/lib/format";
 import MessageEditor from "@/components/distribution/MessageEditor";
 import OrderersList from "@/components/distribution/OrderersList";
 import CopyButton from "@/components/admin/CopyButton";
+import PickupDayToggle from "@/components/distribution/PickupDayToggle";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ export default async function DutyDistributionPage({ params }: { params: { round
           {access.isAdmin ? "חזרה" : "החשבון שלי"}
         </Link>
       </div>
+      <PickupDayToggle roundId={id} dow={new Date(`${h.pickupDate}T12:00:00Z`).getUTCDay()} disabled={h.status === "collected" || h.status === "locked"} />
       <div className="grid grid-cols-2 gap-2 text-sm">
         <Link className={btn} href={`/duty/${id}/sheet/labels`}>מדבקות</Link>
         <Link className={btn} href={`/duty/${id}/sheet/pickup`}>רשימת איסוף</Link>

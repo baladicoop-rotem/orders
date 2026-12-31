@@ -251,6 +251,12 @@ export function closeDateFor(pickupDate: string, closeDow: number): string {
   return formatDate(pickup - back * DAY);
 }
 
+/** The date with weekday `dow` (0 = Sunday) in the same Sunday–Saturday week as `date`. */
+export function sameWeekDay(date: string, dow: number): string {
+  const t = parseDate(date);
+  return formatDate(t + (dow - new Date(t).getUTCDay()) * DAY);
+}
+
 /** Weekly pickup dates from `start` (inclusive) for `weeks` weeks. */
 export function weeklyDates(start: string, weeks: number): string[] {
   const s = parseDate(start);

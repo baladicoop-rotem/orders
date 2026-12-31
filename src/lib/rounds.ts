@@ -14,7 +14,7 @@
 // early leaves it 'closed', and reopening it is the admin's explicit action.
 import { randomBytes } from "crypto";
 import { sql, getSetting } from "./db";
-import { closeDateFor, nextWeeklySupplier, weeklyDates } from "./domain";
+import { closeDateFor, nextWeeklySupplier, sameWeekDay, weeklyDates } from "./domain";
 import { dateKey } from "./types";
 
 export async function refreshRoundStatuses() {
@@ -247,4 +247,32 @@ export async function draftForDate(pickupDate: string): Promise<RoundDraft> {
     opensAt: `${opensDate}T${openTime || "08:00"}`,
     suppliers: supplier ? [{ supplierId: supplier.id, closesAt: defaultCloseFor(pickupDate, supplier) }] : [],
   };
+}
+
+/**
+ * Moves a round's pickup to another weekday of the same week (Thursday by
+ * default, sometimes Wednesday). Duty members and admins can do this from the
+ * duty screens. Not once the pickup has happened or the round is locked, not
+ * into the past, and not to before a supplier's closing time.
+ */
+export async function movePickupDay(roundId: number, dow: number): Promise<{ pickupDate: string; from: string } | { error: string }> {
+  if (dow !== 3 && dow !== 4) return { error: "אפשר להעביר רק לרביעי או לחמישי" };
+  const r = await sql`SELECT pickup_date, status FROM rounds WHERE id = ${roundId}`;
+  if (!r.length) return { error: "הסבב לא נמצא" };
+  if (r[0].status === "collected" || r[0].status === "locked") return { error: "האיסוף כבר התקיים" };
+  const from = dateKey(r[0].pickup_date);
+  const to = sameWeekDay(from, dow);
+  if (to === from) return { pickupDate: to, from };
+  if (to < israelToday()) return { error: "אי אפשר להעביר את האיסוף לתאריך שעבר" };
+  const late = await sql`
+    SELECT 1 FROM round_suppliers WHERE round_id = ${roundId}
+      AND closes_at >= (${to}::date::timestamp AT TIME ZONE 'Asia/Jerusalem') LIMIT 1`;
+  if (late.length) return { error: "ההזמנות מהספק נסגרות אחרי היום הזה. יש לפנות למנהלים." };
+  try {
+    await sql`UPDATE rounds SET pickup_date = ${to}::date WHERE id = ${roundId}`;
+  } catch (e) {
+    if (String(e).includes("rounds_pickup_date_key")) return { error: "כבר קיים סבב בתאריך הזה" };
+    throw e;
+  }
+  return { pickupDate: to, from };
 }
